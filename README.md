@@ -34,7 +34,7 @@ El plan completo del Módulo 1 está en [plan-de-clases.pdf](plan-de-clases.pdf)
 | 10 | Sáb 28 nov | Introducción a Power BI | [PDF](sesiones/sesion_10/sesion-10.pdf) |
 | 11 | Mar 1 dic | Dashboards interactivos | [PDF](sesiones/sesion_11/sesion-11.pdf) |
 | 12 | Jue 3 dic | Ética, privacidad y marco legal | [PDF](sesiones/sesion_12/sesion-12.pdf) |
-| 13 | Sáb 5 dic | Estado del arte en IA | *Próximamente* |
+| 13 | Sáb 5 dic | Estado del arte en IA | [PDF](sesiones/sesion_13/sesion-13.pdf) |
 | 14 | Sáb 5 dic | Del dashboard al modelo | *Próximamente* |
 | 15 | Mar 8 dic | Presentaciones y cierre | *Próximamente* |
 

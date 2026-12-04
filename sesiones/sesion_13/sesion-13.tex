@@ -1,0 +1,597 @@
+% =====================================================================
+%  Sesión 13 · Estado del arte en IA
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, sábado 5 de diciembre, 9:00-11:00):
+%   9:00-9:10    Apertura: encuesta «¿qué IA usan y para qué?»
+%   9:10-9:30    1. Qué es la IA generativa
+%   9:30-9:45    2. De chat a agente
+%   9:45-10:15   3. Con IA sí, con IA no (incluye el ejercicio de 10 min)
+%   10:15-10:40  4. Demo en vivo: el mismo README con dos prompts
+%   10:40-10:45  Tarea
+%   10:45-11:00  Cuestionario en Moodle
+% NOTA: Antes de la clase: tener abierto en VS Code el repositorio de ejemplo con un README
+%   «flojo» y haber probado los dos prompts (el vago y el delimitado) en el asistente que se
+%   vaya a usar. Si da tiempo, tener listo un agente en VS Code (Copilot, Claude Code o
+%   Gemini) para mostrar el diff.
+% NOTA: Hilo con la sesión 12: no pegar datos personales en un asistente. Hilo con la 14: a
+%   las 11:00 usamos la IA dentro de Colab con este mismo método.
+% NOTA: Ejemplo honesto para contar en el bloque 3: el plan de esta clase y sus diapositivas se
+%   hicieron con IA, a partir del plan del módulo, y se revisaron punto por punto.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{array}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Estado del arte en IA}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 13}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{5 de diciembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Estilos propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt}}
+
+% Abanico de respuestas: \abanico{ángulo inicial}{ángulo final}{segundo ángulo}{ángulo elegido}{color elegido}
+\newcommand{\abanico}[5]{%
+  \begin{tikzpicture}
+    \fill[azulclaro] (0,0) -- (#1:2.6) arc (#1:#2:2.6) -- cycle;
+    \foreach \a in {#1,#3,...,#2} \draw[lineagris, line width=0.6pt] (0,0) -- (\a:2.5);
+    \draw[#5, line width=2pt] (0,0) -- (#4:2.6);
+    \fill[uadyazul] (0,0) circle (3pt);
+  \end{tikzpicture}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{13}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Distinguir la IA predictiva, la generativa y la agéntica,\\y usar un asistente con método: delimitar la tarea y verificar.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+\begin{frame}{Una pregunta para empezar}
+  \ideacentral{¿Qué IA usas\\y para qué la usas?}
+  % NOTA: Encuesta en el chat: herramienta y uso (ChatGPT para correos, Copilot en Excel,
+  % Gemini en el buscador...). Anotar dos o tres respuestas: volvemos a ellas en el bloque 3
+  % para decidir si eran un buen uso o no.
+\end{frame}
+
+% =====================================================================
+\section{¿Qué es la IA generativa?}
+% =====================================================================
+
+\begin{frame}{El mapa de la sesión 1, con una capa nueva}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}\centering
+      \begin{tikzpicture}
+        \fill[azulclaro] (0,0) ellipse (3.4cm and 2.3cm);
+        \fill[azulclaro!60!uadyazul!35] (0.6,-0.35) ellipse (2.6cm and 1.65cm);
+        \fill[uadyazul!70] (1.1,-0.6) ellipse (2.0cm and 1.2cm);
+        \fill[uadydorado] (1.9,-0.95) ellipse (0.95cm and 0.5cm);
+        \node[font=\small\bfseries, text=uadyazul] at (-1.8,1.6) {Inteligencia artificial};
+        \node[font=\small, text=uadyazul, align=center] at (-0.6,0.55) {Aprendizaje automático};
+        \node[font=\scriptsize, text=white, align=center] at (0.3,-0.2) {Aprendizaje\\profundo};
+        \node[font=\scriptsize\bfseries, text=white, align=center] at (1.9,-0.95) {Modelos\\fundacionales};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \small
+      \textbf{\termino{Modelos fundacionales}{foundation models}:} modelos enormes, entrenados con muchísimos datos, que sirven para muchas tareas.\par\vspace{0.8em}
+      Por ejemplo, los \termino{modelos de lenguaje}{LLM} como ChatGPT, Claude o Gemini, y los que generan imágenes.
+    \end{column}
+  \end{columns}
+  % NOTA: Es el mismo diagrama de la sesión 1 con una elipse nueva adentro. Huyen, AI
+  % Engineering, cap. 1. No hace falta más definición: «enormes, entrenados con muchísimos
+  % datos y sirven para muchas cosas».
+\end{frame}
+
+\begin{frame}{Predictiva y generativa}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faChartLine}\hspace{0.4em}\textbf{IA predictiva}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Da una \textbf{etiqueta} o un \textbf{número}
+        \item ¿Comprará este cliente? ¿Cuánto venderá la tienda?
+        \item Lo que vieron en la sesión 2
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{doradotexto}\faMagic}\hspace{0.4em}\textbf{IA generativa}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item \textbf{Produce} texto, código o imágenes
+        \item Escribe un correo, una fórmula, un resumen
+        \item Lo que usan casi todos hoy
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: El caso del café de la sesión 2: «¿cuántos cafés venderá cada tienda?» era
+  % predictivo (una regresión). Si le pides a un chat «escribe el correo para proponer la
+  % promoción», es generativo.
+\end{frame}
+
+\begin{frame}{Ya está en todas partes}
+  \begin{center}
+  \begin{tikzpicture}[ic/.style={align=center, font=\small, text width=2cm}]
+    \foreach \i/\icono/\t in {0/\faSearch/Buscador, 1/\faEnvelope/Correo, 2/\faTable/Excel,
+                              3/\faChartBar/Power BI, 4/\faMobile*/Celular}
+      \node[ic] at (\i*2.5,0) {{\color{uadyazul}\Huge\icono}\\[6pt]\t};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}\large La pregunta ya no es \textbf{si} usarla, sino \alert{cómo}.\end{center}
+  % NOTA: El resumen arriba de los resultados del buscador, «ayúdame a escribir» en el
+  % correo, Copilot en Excel y Power BI, el corrector y el teclado del celular. Casi todos la
+  % usan aunque no lo noten.
+\end{frame}
+
+\begin{frame}{Un LLM predice la siguiente palabra}
+  \begin{center}
+    {\large «El café de la mañana me \alert{\_\_\_\_}»}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \foreach \p/\w/\y/\n in {despierta/0.55/0/55, gusta/0.25/-0.6/25, cuesta/0.12/-1.2/12, canta/0.01/-1.8/1}{
+      \node[anchor=east, font=\small] at (-0.2,\y) {\p};
+      \fill[uadyazul] (0,\y-0.2) rectangle (\w*10,\y+0.2);
+      \node[anchor=west, font=\small, text=grisuave] at (\w*10+0.1,\y) {\n\,\%};
+    }
+  \end{tikzpicture}
+  \end{center}
+  \nota{Calcula qué tan probable es cada continuación y elige una. Luego repite, palabra por palabra.}
+  % NOTA: Probabilidades ilustrativas. En realidad no trabaja con palabras sino con
+  % «tokens», pedazos de palabra. Esto explica por qué la misma pregunta da respuestas
+  % distintas cada vez: no siempre elige la más probable.
+\end{frame}
+
+\begin{frame}{Un LLM en tres ideas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faPuzzlePiece}\par\vspace{0.5em}
+      \textbf{Predice el siguiente \termino{token}{token}}\par\vspace{0.3em}
+      \nota{Un token es un pedazo de palabra}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faBook}\par\vspace{0.5em}
+      \textbf{Aprendió de muchísimo texto}\par\vspace{0.3em}
+      \nota{Libros, páginas web, código}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faWindowMaximize[regular]}\par\vspace{0.5em}
+      \textbf{Solo ve su \termino{ventana de contexto}{context window}}\par\vspace{0.3em}
+      \nota{Lo que le escribes y le adjuntas en esa conversación}
+    \end{column}
+  \end{columns}
+  % NOTA: La ventana de contexto es su «memoria de trabajo»: si no se lo das, no lo sabe.
+  % Por eso un buen prompt incluye el contexto. Y lo que aprendió tiene fecha de corte: puede
+  % no saber lo más reciente.
+\end{frame}
+
+\begin{frame}{¿Por qué alucina?}
+  \ideacentral{Genera lo \textbf{plausible},\\no lo \alert{verificado}.}
+  % NOTA: Una \termino{alucinación}{hallucination} es una respuesta que suena bien pero es falsa:
+  % una cita que no existe, una función de Excel inventada, una cifra sin fuente. El modelo
+  % no «sabe» que miente: solo continúa el texto de forma convincente. Por eso todo lo que
+  % importa se verifica.
+\end{frame}
+
+\begin{frame}{Casi nadie entrena un modelo desde cero}
+  \begin{center}
+  \begin{tikzpicture}[esc/.style={rounded corners=4pt, fill=azulclaro, align=center, font=\small,
+      text width=3.3cm, inner sep=6pt}]
+    \node[esc, minimum height=1.4cm] (a) at (0,0) {{\bfseries Con instrucciones}\\\nota{Un buen \termino{prompt}{prompt}}};
+    \node[esc, minimum height=1.4cm] (b) at (4.2,0.6) {{\bfseries Con tus documentos}\\\nota{\termino{RAG}{retrieval-augmented generation}}};
+    \node[esc, minimum height=1.4cm] (c) at (8.4,1.2) {{\bfseries Ajustándolo}\\\nota{\termino{Ajuste fino}{fine-tuning}}};
+    \draw[flecha] (a.east) -- (b.west);
+    \draw[flecha] (b.east) -- (c.west);
+    \draw[-{Stealth[length=5pt]}, grisuave] (-1.6,-1.2) -- (10.2,-1.2) node[midway, below, font=\scriptsize] {Más esfuerzo y más costo};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}Se \alert{adaptan} modelos que ya existen.\end{center}
+  % NOTA: Idea central de Huyen (cap. 1). Prompt: lo que hacemos todos. RAG: el modelo busca
+  % en tus documentos (por ejemplo, el reglamento de tu empresa) antes de responder. Ajuste
+  % fino: se vuelve a entrenar un poco con tus ejemplos. En el diplomado basta con el primero.
+\end{frame}
+
+% =====================================================================
+\section{De chat a agente}
+% =====================================================================
+
+\begin{frame}{Tres niveles}
+  \begin{center}
+  \begin{tikzpicture}[niv/.style={rounded corners=5pt, text width=3.5cm, minimum height=2.6cm,
+      align=center, font=\small, inner sep=6pt}]
+    \node[niv, fill=azulclaro] (a) at (0,0) {{\color{uadyazul}\Large\faComment}\\[4pt]{\bfseries Chat}\\[3pt]Responde lo que le preguntas};
+    \node[niv, fill=doradoclaro] (b) at (4.4,0) {{\color{doradotexto}\Large\faTools}\\[4pt]{\bfseries Asistente con herramientas}\\[3pt]Busca, lee archivos, ejecuta código};
+    \node[niv, fill=uadyazul, text=white] (c) at (8.8,0) {{\color{doradoclaro}\Large\faRobot}\\[4pt]{\bfseries Agente}\\[3pt]Recibe una meta, planea, actúa en varios pasos y revisa};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Chat: «¿qué es una tabla dinámica?». Asistente con herramientas: «lee este CSV y
+  % dime cuántas filas tiene» (y de verdad lo abre). Agente: «actualiza el README de mi
+  % proyecto con lo que hay en las carpetas»: decide qué archivos leer, escribe, revisa y te
+  % entrega el cambio.
+\end{frame}
+
+\begin{frame}{El caso más maduro: asistentes de programación}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{56}{60}\selectfont\faLaptopCode}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Claude Code, Gemini CLI, Codex, Copilot
+        \item Leen un \textbf{proyecto completo}, no solo una pregunta
+        \item Cambian varios archivos a la vez
+        \item Te proponen el cambio para que \alert{tú lo revises} antes de aceptarlo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Lo que proponen es un «diff»: qué líneas cambian. Es lo mismo que ven en Git
+  % (sesión 4). Conecta con el adelanto de la sesión 11: si el tablero de Power BI se guarda
+  % como texto (PBIP), un agente puede editarlo, y alguien tiene que revisar.
+\end{frame}
+
+\begin{frame}{Lo que cambia en 2026}
+  \ideacentral{El reto ya no es generar,\\sino \alert{verificar}.}
+  % NOTA: Generar código o texto ya es barato. Lo caro es saber si está bien. El trabajo pasa
+  % de escribir a encargar y revisar. Por eso lo que aprendieron en el módulo (preguntar,
+  % revisar los datos, esperar un resultado y comparar) vale más, no menos.
+\end{frame}
+
+\begin{frame}{Para el científico de datos}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{matcha}\faRocket}\hspace{0.4em}\textbf{Se acelera mucho con IA}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.45em}
+        \item Código repetitivo, SQL, fórmulas de Excel y DAX
+        \item Limpieza y documentación
+        \item Primer borrador de gráficos y textos
+        \item Explicar código ajeno
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faUser}\hspace{0.4em}\textbf{Sigue siendo tuyo}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.45em}
+        \item Formular la pregunta y la decisión
+        \item Saber si el dato es correcto
+        \item El juicio de negocio y la ética
+        \item \alert{Responder por el resultado}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: La columna derecha es todo el Módulo 1: la pregunta (sesiones 2 y 3), revisar el
+  % dato (5 a 7), comunicar (8 a 11) y la ética (12).
+\end{frame}
+
+% =====================================================================
+\section{Con IA sí, con IA no}
+% =====================================================================
+
+\begin{frame}{La idea central}
+  \ideacentral{El riesgo no está en usar la IA,\\sino en \alert{no ponerle límites}.}
+\end{frame}
+
+\begin{frame}{El abanico de respuestas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}\centering
+      \abanico{15}{165}{21}{118}{beni}\par\vspace{0.5em}
+      {\large «Haz mi proyecto»}\par\vspace{0.3em}
+      \nota{Miles de respuestas posibles: elige una al azar}
+    \end{column}
+    \begin{column}{0.48\textwidth}\centering
+      \abanico{84}{96}{88}{90}{matcha}\par\vspace{0.5em}
+      {\large «Convierte esta tabla a Markdown\\con estas columnas»}\par\vspace{0.3em}
+      \nota{Pocas respuestas posibles: reconoces la buena}
+    \end{column}
+  \end{columns}
+  % NOTA: Cuando pides algo ambiguo, el abanico se abre por completo y la IA elige una
+  % respuesta entre miles: quizá no la que querías. Cada cosa que defines cierra el abanico.
+  % Una tarea bien delimitada deja pocas respuestas posibles, y tú sabes cuál es la buena.
+\end{frame}
+
+\begin{frame}{Tres cosas que cierran el abanico}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faBullseye}\par\vspace{0.5em}
+      \textbf{Qué quiero}\par\vspace{0.3em}
+      \nota{El objetivo en una frase}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faRoute}\par\vspace{0.5em}
+      \textbf{Qué camino seguir}\par\vspace{0.3em}
+      \nota{Pasos, fuentes y restricciones}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faEye}\par\vspace{0.5em}
+      \textbf{Cómo debe verse}\par\vspace{0.3em}
+      \nota{Formato, extensión, un ejemplo}
+    \end{column}
+  \end{columns}
+  \vspace{1.5em}
+  \begin{center}La IA debe poder trazar \alert{todo el camino} con claridad.\end{center}
+\end{frame}
+
+\begin{frame}{¿Estás listo para usar IA?}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.35}\small
+  \begin{tabular}{@{}l P{4.6cm} P{5.6cm}@{}}
+    \toprule
+    \textbf{Momento} & \textbf{Práctica} & \textbf{Pregunta de control} \\
+    \midrule
+    Antes de pedir & Conozco el tema & ¿Podría hacerlo yo, aunque tarde más? \\
+     & Distingo lo bueno de lo malo & ¿Cómo sabré si la respuesta es correcta? \\
+    \midrule
+    Al pedir & Defino qué, camino y forma & ¿Cabe la tarea en tres líneas? \\
+    \midrule
+    Después & Reviso cada observación & ¿Abrí las fuentes, ejecuté el código, recalculé un número? \\
+     & Respondo por el resultado & ¿Lo defendería frente a mi jefe? \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Lo de «antes de pedir» es lo que más se olvida: si no conoces el tema, no puedes
+  % saber si la respuesta está bien. La IA multiplica lo que ya sabes; no lo sustituye.
+\end{frame}
+
+\begin{frame}{Regla de bolsillo}
+  \ideacentral{Si no puedes describir la tarea en tres líneas\\y decir cómo sabrás que quedó bien,\\todavía no está lista para la IA.}
+\end{frame}
+
+\begin{frame}{De un «no» a un «sí»}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.45}\small
+  \begin{tabular}{@{}P{4.2cm} P{8.6cm}@{}}
+    \toprule
+    {\color{beni}\faTimes}\hspace{0.3em}\textbf{Así no} & {\color{matcha}\faCheck}\hspace{0.3em}\textbf{Así sí} \\
+    \midrule
+    «Realiza mi proyecto» & «Revisa la ficha de mi proyecto y señala 3 huecos en la pregunta» \\
+    «Resuelve mis ejercicios» & «Explícame dónde está el error en mi solución del ejercicio 3» \\
+    «Elabora el código que hace esto» & «Genera en Python este cálculo que ya hago en Excel, con estos pasos» \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Por qué no: «realiza mi proyecto» es amplio y no puedes supervisar todo; «resuelve
+  % mis ejercicios», no aprendes y no sabes si está bien; «elabora el código», si no sabes
+  % cómo debería funcionar, no lo puedes evaluar. En cada «sí», tú ya sabes cómo se ve una
+  % buena respuesta.
+\end{frame}
+
+\begin{frame}{De un «no» a un «sí»: dos más}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.45}\small
+  \begin{tabular}{@{}P{4.2cm} P{8.6cm}@{}}
+    \toprule
+    {\color{beni}\faTimes}\hspace{0.3em}\textbf{Así no} & {\color{matcha}\faCheck}\hspace{0.3em}\textbf{Así sí} \\
+    \midrule
+    «Haz mi presupuesto» & «Con esta tabla de gastos, arma la estructura en Excel con estas categorías y fórmulas» \\
+    «Haz un proyecto» & «Propón 5 preguntas de datos para este dataset; yo elijo una» \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}Casi todo «no» se vuelve un «sí» si lo \alert{delimitas}.\end{center}
+  % NOTA: El presupuesto depende de datos y decisiones que solo tú tienes. «Haz un
+  % proyecto» no tiene pregunta ni criterio de éxito. En las dos versiones «sí», la decisión
+  % final sigue siendo tuya.
+\end{frame}
+
+\begin{frame}{Dónde sí: procesos claros que puedes evaluar}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.55em}
+        \item[{\color{uadyazul}\faExchange*}] Traducir o reorganizar código
+        \item[{\color{uadyazul}\faFile*}] Pasar un documento a Markdown
+        \item[{\color{uadyazul}\faSpellCheck}] Revisar ortografía
+        \item[{\color{uadyazul}\faChartBar}] Mejorar el formato de un tablero
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.55em}
+        \item[{\color{uadyazul}\faSearch}] Revisar tu código o tus entregables y sugerir
+        \item[{\color{uadyazul}\faCode}] Código para algo que ya sabes hacer
+        \item[{\color{uadyazul}\faCogs}] Seguir un proceso que ya está definido
+        \item[{\color{uadyazul}\faLayerGroup}] Material a partir de lo que ya tienes
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{1em}
+  \begin{center}\nota{En todos, tú revisas cada observación antes de aceptarla.}\end{center}
+  % NOTA: «Material a partir de lo que ya tienes»: por ejemplo, pasar un libro a estructura
+  % de diapositivas, o unas diapositivas a un resumen. Ejemplo honesto: este plan de clase y
+  % estas diapositivas se hicieron con IA a partir del plan del módulo, con objetivos claros,
+  % y se revisaron punto por punto. Volver a la encuesta del inicio: ¿sus usos estaban en
+  % esta lista?
+\end{frame}
+
+\begin{frame}{Ejercicio: convierte un «no» en un «sí»}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item[{\color{uadydorado}\bfseries 1}] Piensa en algo de tu trabajo que le pedirías a una IA de forma \textbf{vaga}
+    \item[{\color{uadydorado}\bfseries 2}] Reescríbelo con \textbf{qué quiero}, \textbf{qué camino} y \textbf{cómo debe verse}
+    \item[{\color{uadydorado}\bfseries 3}] Pégalo en el chat
+  \end{itemize}
+  \vfill
+  \begin{center}{\color{grisuave}\faClock[regular]\hspace{0.4em}10 minutos}\end{center}
+  % NOTA: Comentar dos o tres en voz alta. Preguntar al grupo: ¿qué falta, el qué, el camino o
+  % la forma? Lo más común es que falte cómo debe verse la respuesta.
+\end{frame}
+
+\begin{frame}{Riesgos a recordar}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.23\textwidth}\centering
+      {\color{beni}\LARGE\faGhost}\par\vspace{0.5em}
+      \textbf{Alucinación}\par
+      \nota{Cifras, citas y funciones que no existen}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{beni}\LARGE\faCalendarTimes[regular]}\par\vspace{0.5em}
+      \textbf{Desactualizada}\par
+      \nota{Lo que aprendió tiene fecha de corte}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{beni}\LARGE\faBalanceScale}\par\vspace{0.5em}
+      \textbf{Sesgo}\par
+      \nota{Aprendió de textos con sesgos}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{beni}\LARGE\faUserSecret}\par\vspace{0.5em}
+      \textbf{Privacidad}\par
+      \nota{Lo que pegas puede salir de tu control}
+    \end{column}
+  \end{columns}
+  \vspace{1.2em}
+  \begin{center}\alert{No pegues datos personales de tus clientes en un asistente público.}\end{center}
+  % NOTA: Puente con la sesión 12: lo que pegas en un asistente público sale de la empresa;
+  % según el servicio, puede guardarse o usarse para entrenar. Si necesitas ayuda con una
+  % tabla, pasa solo los nombres de las columnas (como en la sesión 11) o datos inventados.
+\end{frame}
+
+% =====================================================================
+\section{Demo: el mismo README, dos prompts}
+% =====================================================================
+
+\begin{frame}{Lo que vamos a hacer}
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.5cm]
+    \node[caja, text width=2.3cm] (a) {{\color{uadyazul}\faCommentSlash}\\[2pt]Prompt vago};
+    \node[caja, text width=2.3cm, right=of a] (b) {{\color{uadyazul}\faCommentDots}\\[2pt]Prompt delimitado};
+    \node[caja, text width=2.3cm, right=of b] (c) {{\color{uadyazul}\faSearch}\\[2pt]Buscar lo que inventó};
+    \node[caja, text width=2.3cm, right=of c] (d) {{\color{uadyazul}\faGithub}\\[2pt]Commit y push};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+    \draw[flecha] (c) -- (d);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}El README de un proyecto de ejemplo, abierto en \textbf{VS Code}.\end{center}
+  % NOTA: Usar el repositorio de ejemplo con el README «flojo». Compartir pantalla con VS Code
+  % y el asistente lado a lado.
+\end{frame}
+
+\begin{frame}[fragile]{Prompt 1: vago}
+\begin{lstlisting}
+Mejora mi README.
+\end{lstlisting}
+  \vfill
+  \begin{center}\nota{¿Qué entiende la IA por «mejorar»? ¿Para quién? ¿De qué largo?}\end{center}
+  % NOTA: Mostrar el resultado: suele ser genérico, agrega emojis, secciones que no existen
+  % («Instalación», «Contribuciones») y frases infladas («un análisis innovador»). El
+  % abanico estaba abierto: eligió una de miles de respuestas.
+\end{frame}
+
+\begin{frame}[fragile]{Prompt 2: delimitado}
+\begin{lstlisting}
+Eres revisor de portafolios de ciencia de datos.
+QUE QUIERO: mejorar la redaccion del README de mi proyecto
+para que un reclutador lo entienda en 1 minuto.
+QUE CAMINO: conserva mis secciones (Pregunta, Datos, Analisis,
+Hallazgos, Dashboard, Consideraciones eticas); no agregues otras.
+COMO DEBE VERSE: Markdown, maximo 300 palabras, frases cortas.
+No inventes resultados ni cifras; si falta algo, escribe [PENDIENTE].
+\end{lstlisting}
+  % NOTA: Señalar las tres partes (qué, camino y forma) y las dos piezas extra: el rol y la
+  % restricción «no inventes». En pantalla va sin acentos para que el código se vea limpio;
+  % al escribirlo en el chat, con acentos. Comparar con el resultado del prompt 1.
+\end{frame}
+
+\begin{frame}{Verifica: busca lo que inventó}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item[{\color{beni}\faSearch}] ¿Hay \textbf{cifras} que no están en tus datos?
+    \item[{\color{beni}\faSearch}] ¿Menciona \textbf{herramientas} que no usaste?
+    \item[{\color{beni}\faSearch}] ¿Exagera? «innovador», «revolucionario», «impacto enorme»
+    \item[{\color{beni}\faSearch}] ¿Cambió lo que \textbf{dicen} tus hallazgos?
+  \end{itemize}
+  \vfill
+  \begin{center}\alert{Lo que no puedas respaldar, se corrige o se quita.}\end{center}
+  % NOTA: Buscar en voz alta, con el grupo, algo que el asistente inventó o exageró y
+  % corregirlo a mano. Es el momento más importante de la demo: es la sección «Qué corregí o
+  % rechacé» de la tarea.
+\end{frame}
+
+\begin{frame}{Si da tiempo: un agente en VS Code}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{56}{60}\selectfont\faRobot}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Le das la tarea y \textbf{edita el archivo} directamente
+        \item Te muestra el \textbf{diff}: qué líneas cambió
+        \item Tú decides: \alert{aceptar o rechazar} cada cambio
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Opcional. Con Copilot, Claude Code o Gemini en VS Code: el mismo prompt
+  % delimitado, pero el agente abre el README y propone el cambio. Mostrar el diff en verde y
+  % rojo, como en Git, y rechazar al menos un cambio a propósito.
+\end{frame}
+
+\begin{frame}[fragile]{Y se guarda en Git}
+\begin{lstlisting}[language=bash]
+git add README.md
+git commit -m "README mejorado con IA, revisado"
+git push
+\end{lstlisting}
+  \vfill
+  \begin{center}\nota{«Revisado» en el mensaje: quien firma el commit responde por él.}\end{center}
+  % NOTA: Los mismos tres comandos de la sesión 4. El mensaje deja constancia de que se usó
+  % IA y de que alguien lo revisó.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item La IA generativa produce texto, código e imágenes prediciendo el siguiente token; por eso genera lo plausible, no lo verificado.
+    \item De chat a agente, la IA hace cada vez más pasos sola; el reto ya no es generar, sino verificar.
+    \item Una tarea bien delimitada (qué quiero, qué camino y cómo debe verse) cierra el abanico; y lo que entrega, tú lo revisas.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/13-ia.md}
+    \item \textbf{Herramienta y prompts:} cuál usaste, el prompt vago y el delimitado (marca qué, camino y forma)
+    \item \textbf{Qué aceptaste y qué corregiste o rechazaste}, con al menos una razón
+    \item \textbf{Sí y no:} una tarea de tu proyecto que sí delegarías a la IA y una que no, y por qué
+    \item \alert{No pegues datos personales de tu dataset en el asistente}
+  \end{portafolio}
+  % NOTA: Es la bitácora de uso para mejorar su README. Sirve cualquier asistente gratuito.
+  % La parte de «qué corregí o rechacé» es la más importante: demuestra que verificaron.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Huyen, \emph{AI Engineering}}
+    \lectura{O'Neil, \emph{Armas de destrucción matemática}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}
