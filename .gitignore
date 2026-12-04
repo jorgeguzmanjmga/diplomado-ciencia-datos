@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------
+#  Material del instructor que NO se publica
+# ---------------------------------------------------------------
+cuestionarios/
+privado/
+sesiones/estilo/skill/
+
+# ---------------------------------------------------------------
+#  Auxiliares de LaTeX (los PDF sí se suben)
+# ---------------------------------------------------------------
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# ---------------------------------------------------------------
+#  Power BI: caché y ajustes locales del proyecto .pbip
+# ---------------------------------------------------------------
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# ---------------------------------------------------------------
+#  Sistema y Office
+# ---------------------------------------------------------------
+~$*
+.~lock.*
+Thumbs.db
+desktop.ini
+.DS_Store
+.ipynb_checkpoints/

@@ -1,0 +1,408 @@
+% =====================================================================
+%  Sesión 2 · Pensamiento analítico: preguntas que los datos pueden responder
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+
+\title{Pensamiento analítico}
+\subtitle{Preguntas que los datos pueden responder \\[0.3em] Módulo 1 \textperiodcentered{} Sesión 2}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{14 de noviembre de 2026}
+
+
+% El camino del analista (se resalta el paso actual; 0 = ninguno)
+\newcommand{\camino}[1]{%
+\begin{center}\begin{tikzpicture}[
+  paso/.style={rounded corners=3pt, minimum width=2.35cm, minimum height=0.7cm, font=\footnotesize,
+               align=center, draw=lineagris, line width=0.8pt, fill=papel, text=grisuave},
+  activo/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \t/\ic [count=\i] in {Petición/\faComment, Traducir/\faLanguage, Revisar datos/\faTable, Transformar/\faTools, Decidir/\faCheckCircle}{
+    \ifnum\i=#1
+      \node[paso,activo] (p\i) at (\i*2.75,0) {\ic\hspace{0.3em}\t};
+    \else
+      \node[paso] (p\i) at (\i*2.75,0) {\ic\hspace{0.3em}\t};
+    \fi}
+  \foreach \i in {1,...,4}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, lineagris, line width=0.8pt] (p\i) -- (p\j);}
+\end{tikzpicture}\end{center}}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{2}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Traducir una petición de negocio en una pregunta que los datos puedan responder, y reconocer el tipo de tarea que implica.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Pensamiento analítico de datos}
+% =====================================================================
+
+\begin{frame}{Para empezar}
+  \ideacentral{Recuerda el problema que escribiste\\en tu ficha \emph{Sobre mí}.}
+\end{frame}
+
+\begin{frame}{Antes del modelo}
+  \ideacentral{Antes de elegir un modelo,\\hay que hacer la pregunta correcta.}
+\end{frame}
+
+\begin{frame}{Pensamiento analítico de datos}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faBullseye}\par\vspace{0.5em}
+      \textbf{¿Qué decisión?}\par\nota{Qué se va a hacer distinto con la respuesta}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faTable}\par\vspace{0.5em}
+      \textbf{¿Qué datos?}\par\nota{Qué información existe y qué tan confiable es}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faProjectDiagram}\par\vspace{0.5em}
+      \textbf{¿Qué tarea?}\par\nota{Qué tipo de problema de datos es}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Un caso de principio a fin}
+% =====================================================================
+
+\begin{frame}{El camino del analista}
+  \vfill
+  \camino{0}
+  \vspace{1.5em}
+  \begin{center}\nota{Un caso ficticio y simplificado, inspirado en una cadena de tiendas de conveniencia.}\end{center}
+  \vfill
+\end{frame}
+
+\begin{frame}{Paso 1 \textperiodcentered{} La petición}
+  \camino{1}
+  \vspace{0.6em}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.2\textwidth}\centering
+      {\color{uadyazul}\fontsize{38}{40}\selectfont\faUserTie}\par\vspace{0.4em}
+      \nota{Gerente comercial}
+    \end{column}
+    \begin{column}{0.75\textwidth}
+      \begin{tikzpicture}
+        \node[rounded corners=8pt, fill=azulclaro, text width=8.6cm, inner sep=12pt, align=left] (b)
+          {\large\color{uadyazul}«Las ventas de café no crecen.\\Queremos vender más café.\\¿Nos ayudas?»};
+        \fill[azulclaro] ([yshift=4pt]b.west) -- ++(-0.35,-0.2) -- ([yshift=-6pt]b.west) -- cycle;
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La petición no llega en lenguaje de datos}
+  \ideacentral{«Vender más café» no es una pregunta\\que una tabla pueda responder.\\[0.6em]\normalsize\color{tinta}Primero hay que \alert{traducirla}.}
+\end{frame}
+
+\begin{frame}{Paso 2 \textperiodcentered{} Traducir: ¿qué significa «vender más»?}
+  \camino{2}
+  \vspace{0.5em}
+  \begin{center}
+  \begin{tikzpicture}[
+    preg/.style={rounded corners=5pt, draw=lineagris, line width=0.8pt, fill=papel,
+                 minimum width=7cm, minimum height=1.15cm, align=center, text width=6.7cm, font=\small}]
+    \node[preg] at (0,0.75)     {{\color{uadydorado}\faCoffee}\hspace{0.4em}¿Más tazas o más ingresos?};
+    \node[preg] at (7.4,0.75)   {{\color{uadydorado}\faStore}\hspace{0.4em}¿En todas las tiendas o en algunas?};
+    \node[preg] at (0,-0.75)    {{\color{uadydorado}\faCalendar*}\hspace{0.4em}¿Comparado con qué periodo?};
+    \node[preg] at (7.4,-0.75)  {{\color{uadydorado}\faSlidersH}\hspace{0.4em}¿Qué podemos cambiar: precio, horario, promoción?};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.3em}
+  \begin{center}\nota{Estas preguntas se platican con el cliente, no se adivinan.}\end{center}
+\end{frame}
+
+\begin{frame}{Paso 2 \textperiodcentered{} De la petición a una pregunta de datos}
+  \camino{2}
+  \vspace{0.6em}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[rounded corners=6pt, fill=lineagris!60, text width=3.6cm, minimum height=2.3cm, align=center, inner sep=8pt] (a)
+      {\nota{Petición}\\[0.4em]«Queremos vender\\más café»};
+    \node[rounded corners=6pt, fill=uadyazul, text=white, text width=7.4cm, minimum height=2.3cm, align=center, inner sep=8pt, right=1.4cm of a] (b)
+      {{\small\color{doradoclaro}Pregunta de datos}\\[0.4em]¿En qué tiendas y en qué horarios\\se venden menos cafés\\que en tiendas similares?};
+    \draw[-{Stealth[length=6pt]}, uadydorado, line width=1.4pt] (a) -- (b);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}
+    {\color{doradotexto}\faBullseye}\hspace{0.4em}\textbf{Decisión:} en qué tiendas probar una promoción de café con pan por la mañana.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Paso 3 \textperiodcentered{} Revisar los datos: lo que tenemos}
+  \camino{3}
+  \vspace{0.3em}
+  \begin{center}\small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{lllllrr}
+    \toprule
+    \textbf{Ticket} & \textbf{Tienda} & \textbf{Fecha} & \textbf{Hora} & \textbf{Producto} & \textbf{Piezas} & \textbf{Importe} \\
+    \midrule
+    10231 & T-014 & 03/11/2026 & 07:42 & Café americano & 1 & 25 \\
+    10232 & T-014 & 03/11/2026 & 07:45 & Café + pan & 1 & 39 \\
+    10233 & T-087 & 03/11/2026 & 13:10 & Café americano & 2 & 50 \\
+    10234 & T-087 & 03/11/2026 & {\color{beni}\textbf{25:61}} & Capuchino & 1 & {\color{beni}\textbf{0}} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{center}\nota{Tickets de venta: miles de filas por día. Ya se ven dos errores de captura.}\end{center}
+\end{frame}
+
+\begin{frame}{Paso 3 \textperiodcentered{} ¿Los datos responden la pregunta?}
+  \camino{3}
+  \vspace{0.4em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\color{matcha}\textbf{\faCheck\hspace{0.4em}Sí tenemos}}\par\vspace{0.6em}
+      \begin{itemize}
+        \item Ventas por tienda, día y hora
+        \item Producto vendido e importe
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\color{beni}\textbf{\faTimes\hspace{0.4em}Nos falta}}\par\vspace{0.6em}
+      \begin{itemize}
+        \item Tipo de zona de cada tienda (oficinas, escuelas, carretera)
+        \item Cuántas personas entran a cada tienda
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.6em,rounded=true]{block body alerted}
+    \centering Responden \textbf{en parte}: podemos comparar tiendas, pero no sabemos cuáles son \emph{similares}.
+  \end{beamercolorbox}
+\end{frame}
+
+\begin{frame}{Paso 4 \textperiodcentered{} Transformar los datos}
+  \camino{4}
+  \vspace{0.6em}
+  \begin{center}
+  \begin{tikzpicture}[
+    eta/.style={rounded corners=5pt, fill=azulclaro, minimum width=2.45cm, minimum height=2cm,
+                align=center, text width=2.25cm, font=\small}]
+    \node[eta] (e1) at (0,0)     {{\color{uadyazul}\faReceipt}\\[2pt]\textbf{Tickets}\\\nota{miles de filas}};
+    \node[eta] (e2) at (3,0)   {{\color{uadyazul}\faBroom}\\[2pt]\textbf{Limpiar}\\\nota{horas imposibles, importes en cero}};
+    \node[eta] (e3) at (6,0)   {{\color{uadyazul}\faLayerGroup}\\[2pt]\textbf{Agrupar}\\\nota{cafés por tienda y horario}};
+    \node[eta] (e4) at (9,0)   {{\color{uadyazul}\faLink}\\[2pt]\textbf{Unir}\\\nota{catálogo de tiendas con su zona}};
+    \node[eta, fill=uadyazul, text=white] (e5) at (12,0) {\faTable\\[2pt]\textbf{Tabla lista}\\{\scriptsize para analizar}};
+    \foreach \a/\b in {e1/e2,e2/e3,e3/e4,e4/e5}
+      \draw[-{Stealth[length=5pt]}, uadydorado, line width=1pt] (\a) -- (\b);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.5em}
+  \begin{center}\nota{Lo que falta, el tipo de zona, se consigue con el área de expansión: otra fuente de datos.}\end{center}
+\end{frame}
+
+\begin{frame}{Paso 4 \textperiodcentered{} La tabla transformada}
+  \camino{4}
+  \vspace{0.4em}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{llcr}
+    \toprule
+    \textbf{Tienda} & \textbf{Zona} & \textbf{Horario} & \textbf{Cafés por día} \\
+    \midrule
+    T-014 & Oficinas & 7:00--9:00 & 120 \\
+    T-031 & Oficinas & 7:00--9:00 & 112 \\
+    T-055 & Oficinas & 7:00--9:00 & 70 \\
+    T-087 & Oficinas & 7:00--9:00 & 64 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{center}\nota{Una fila por tienda y horario: ahora sí podemos comparar tiendas similares.}\end{center}
+\end{frame}
+
+\begin{frame}{Paso 5 \textperiodcentered{} Decidir: ¿qué podemos hacer?}
+  \camino{5}
+  \vspace{0.5em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{matcha}\LARGE\faCheckCircle}\par\vspace{0.4em}
+      \textbf{Responder con lo que hay}\par\nota{Si los datos alcanzan, analizar y recomendar.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadydorado}\LARGE\faPlusCircle}\par\vspace{0.4em}
+      \textbf{Conseguir más datos}\par\nota{Si falta algo clave, buscar otra fuente.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{beni}\LARGE\faRedo}\par\vspace{0.4em}
+      \textbf{Replantear la pregunta}\par\nota{Si no hay forma de responderla, cambiarla por una que sí.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Paso 5 \textperiodcentered{} El hallazgo y la decisión}
+  \camino{5}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}\centering
+      \begin{tikzpicture}[y=0.024cm]
+        \foreach \n/\v/\c [count=\i] in {T-014/120/uadyazul, T-031/112/uadyazul, T-055/70/uadydorado, T-087/64/uadydorado}{
+          \fill[\c] (\i*1.25-0.4,0) rectangle (\i*1.25+0.4,\v);
+          \node[font=\scriptsize, text=tinta, above] at (\i*1.25,\v) {\v};
+          \node[font=\scriptsize, text=grisuave, below] at (\i*1.25,0) {\n};
+        }
+        \draw[lineagris, line width=0.8pt] (0.6,0) -- (5.6,0);
+        \draw[grisuave, dashed, line width=0.8pt] (0.6,92) -- (5.6,92);
+        \node[font=\scriptsize, text=grisuave, above] at (3.1,138) {- - -\, promedio de tiendas de oficinas: 92};
+      \end{tikzpicture}\par
+      \nota{Cafés por día, 7:00--9:00, tiendas de oficinas (datos ficticios)}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\color{uadyazul}\textbf{Hallazgo}}\par
+      \small T-055 y T-087 venden alrededor de \alert{30\,\% menos} que el promedio de tiendas similares.\par\vspace{1em}
+      {\color{uadyazul}\textbf{Decisión}}\par
+      \small Probar la promoción de café con pan en esas tiendas durante 4 semanas y medir el resultado.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Del caso a la idea}
+  \ideacentral{Un buen análisis termina en una decisión,\\no en una tabla.}
+\end{frame}
+
+% =====================================================================
+\section{Tipos de tarea}
+% =====================================================================
+
+\begin{frame}{Tipos de tarea}
+  \begin{center}
+  \begin{tikzpicture}[
+    tarea/.style={rounded corners=5pt, draw=lineagris, line width=0.8pt, fill=papel,
+                  minimum width=4.5cm, minimum height=2.1cm, align=center, text width=4.2cm}]
+    \node[tarea] at (0,1.2)    {\textbf{\termino{Clasificación}{classification}}\\\nota{¿A qué clase pertenece?}};
+    \node[tarea] at (4.8,1.2)  {\textbf{\termino{Regresión}{regression}}\\\nota{¿Cuánto será?}};
+    \node[tarea] at (9.6,1.2)  {\textbf{\termino{Agrupamiento}{clustering}}\\\nota{¿Qué grupos naturales hay?}};
+    \node[tarea] at (0,-1.2)   {\textbf{Asociación}\\\nota{¿Qué ocurre junto?}};
+    \node[tarea] at (4.8,-1.2) {\textbf{Detección de anomalías}\\\nota{¿Qué es inusual?}};
+    \node[tarea] at (9.6,-1.2) {\textbf{Similitud}\\\nota{¿Qué se parece a esto?}};
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{¿Conozco la respuesta en mis datos históricos?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body}
+        {\color{uadyazul}\faCheck\hspace{0.4em}\textbf{Sí: supervisado}}\par\vspace{0.6em}
+        \small Hay una variable objetivo para aprender.\par\vspace{0.4em}
+        \nota{Clasificación, regresión}
+      \end{beamercolorbox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body alerted}
+        {\color{doradotexto}\faSearch\hspace{0.4em}\textbf{No: no supervisado}}\par\vspace{0.6em}
+        \small Buscamos estructura sin una respuesta previa.\par\vspace{0.4em}
+        \nota{Agrupamiento, asociación, anomalías}
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ejemplos: ¿qué tipo de tarea es?}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Problema de negocio} & \textbf{Tarea} \\
+    \midrule
+    Un banco quiere saber qué solicitantes no pagarán su crédito & \uncover<2->{\alert{Clasificación}} \\
+    Una tienda quiere estimar sus ventas del próximo mes & \uncover<3->{\alert{Regresión}} \\
+    Una marca quiere agrupar clientes por hábitos de compra & \uncover<4->{\alert{Agrupamiento}} \\
+    Un banco quiere detectar compras sospechosas con tarjeta & \uncover<5->{\alert{Anomalías}} \\
+    Un súper quiere saber qué productos se compran juntos & \uncover<6->{\alert{Asociación}} \\
+    Un hospital quiere estimar los días de estancia de un paciente & \uncover<7->{\alert{Regresión}} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{¿Y el caso del café?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body}
+        {\color{uadyazul}\textbf{Hoy}}\par\vspace{0.4em}
+        \small Comparar tiendas similares: un \textbf{análisis descriptivo}.
+      \end{beamercolorbox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body alerted}
+        {\color{doradotexto}\textbf{Después}}\par\vspace{0.4em}
+        \small Estimar cuántos cafés venderá cada tienda con la promoción: una \textbf{regresión}.
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Casos por sector}
+% =====================================================================
+
+\begin{frame}{Casos por sector}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faUniversity}\par\vspace{0.5em}
+      \textbf{Banca}\par\nota{Riesgo de crédito, fraude}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faShoppingCart}\par\vspace{0.5em}
+      \textbf{Comercio}\par\nota{Demanda, recomendaciones}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faHeartbeat}\par\vspace{0.5em}
+      \textbf{Salud}\par\nota{Reingresos, estancia hospitalaria}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faLandmark}\par\vspace{0.5em}
+      \textbf{Gobierno}\par\nota{Asignación de recursos, evasión}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item La petición casi nunca llega en lenguaje de datos: hay que traducirla en una pregunta.
+    \item Antes de analizar, revisa si los datos responden la pregunta o si hay que transformarlos o conseguir más.
+    \item Un buen análisis termina en una decisión y se resuelve con un tipo de tarea concreto.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{20 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/02-del-problema-a-la-tarea.md}
+    \item Escribe el problema de tu \texttt{01-perfil.md} como te lo pediría un jefe o cliente
+    \item Tradúcelo a una pregunta que los datos puedan responder y a la decisión que apoya
+    \item ¿Qué datos necesitarías? ¿Cuáles tienes, cuáles faltan y qué habría que transformar?
+    \item ¿Qué tipo de tarea es?
+  \end{portafolio}
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Provost y Fawcett, \emph{Data Science for Business}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

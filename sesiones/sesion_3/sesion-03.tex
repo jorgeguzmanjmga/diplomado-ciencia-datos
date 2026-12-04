@@ -1,0 +1,635 @@
+% =====================================================================
+%  Sesión 3 · Ciclo de vida de un proyecto
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+
+\title{Ciclo de vida de un proyecto}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 3}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{17 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  fasecd/.style={rounded corners=4pt, fill=azulclaro, draw=none, font=\small,
+                 minimum width=2.3cm, minimum height=0.75cm, align=center, text=uadyazul},
+  faseactiva/.style={fill=uadyazul, text=white},
+  tarjeta/.style={rounded corners=5pt, draw=lineagris, line width=0.8pt, fill=papel,
+                  align=center},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt}}
+
+% Nodos del ciclo CRISP-DM (se resalta la fase #1; 0 = ninguna)
+\newcommand{\crispnodos}[1]{%
+  \foreach \t [count=\i] in {Entender\\el negocio, Entender\\los datos, Preparar\\los datos, Modelar, Evaluar, Desplegar}{
+    \pgfmathsetmacro\ang{90 - (\i-1)*60}
+    \ifnum\i=#1
+      \node[fasecd,faseactiva] (f\i) at (\ang:2.35cm) {\t};
+    \else
+      \node[fasecd] (f\i) at (\ang:2.35cm) {\t};
+    \fi
+  }
+  \foreach \i in {1,...,6}{
+    \pgfmathtruncatemacro\j{mod(\i,6)+1}
+    \draw[flecha] (f\i) to[bend left=18] (f\j);
+  }
+  \node[font=\large, text=uadydorado] at (0,0) {\faDatabase};}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+% Ciclo CRISP-DM completo: \crisp[escala]{fase resaltada}
+\newcommand{\crisp}[2][1]{%
+  \begin{tikzpicture}[scale=#1, every node/.style={transform shape}]
+    \crispnodos{#2}
+  \end{tikzpicture}}
+
+% Diapositiva de una fase:
+% \fasecrisp{número}{pregunta guía}{viñetas}{entregable}{en el café}
+\newcommand{\fasecrisp}[5]{%
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.38\textwidth}\centering
+      \crisp[0.72]{#1}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      {\small\color{doradotexto}\faQuestionCircle\hspace{0.3em}Pregunta guía}\par\vspace{0.2em}
+      {\large\color{uadyazul}#2}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.15em}\small #3\end{itemize}
+      \vspace{0.3em}
+      {\small\color{grisuave}\faFile*\hspace{0.4em}\textbf{Entregable:} #4}\par\vspace{0.6em}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.5em,rounded=true]{block body alerted}
+        \small{\color{doradotexto}\faCoffee}\hspace{0.4em}\textbf{En el café:} #5
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}}
+
+% Tres pasos del epiciclo: \trespasos{expectativa}{datos}{comparar}
+\newcommand{\trespasos}[3]{%
+  \begin{center}
+  \begin{tikzpicture}[
+    paso/.style={rounded corners=5pt, fill=azulclaro, text width=3.6cm, minimum height=3.1cm,
+                 align=center, inner sep=8pt, font=\small}]
+    \node[paso] (a) at (0,0)    {{\color{uadyazul}\Large\faLightbulb}\\[4pt]\textbf{Expectativa}\\[3pt]#1};
+    \node[paso] (b) at (4.7,0)  {{\color{uadyazul}\Large\faTable}\\[4pt]\textbf{Datos}\\[3pt]#2};
+    \node[paso, fill=doradoclaro] (c) at (9.4,0) {{\color{doradotexto}\Large\faBalanceScale}\\[4pt]\textbf{Comparar y ajustar}\\[3pt]#3};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{3}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Reconocer las fases de un proyecto de datos y formular la pregunta de tu propio proyecto, identificando su tipo.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{CRISP-DM a fondo}
+% =====================================================================
+
+\begin{frame}{Para empezar}
+  \ideacentral{En la sesión 1 vimos el ciclo de lejos.\\Hoy entramos a cada fase.}
+  % NOTA: Recordar el círculo de la sesión 1 y el caso del café de la sesión 2.
+  % Hoy usamos el mismo caso para recorrer las seis fases.
+\end{frame}
+
+\begin{frame}{CRISP-DM}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}\centering
+      \crisp{0}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \textbf{\termino{Proceso estándar entre industrias para minería de datos}{Cross-Industry Standard Process for Data Mining}}\par\vspace{1em}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Seis fases que organizan un proyecto de datos
+        \item Sirve para cualquier industria y cualquier herramienta
+        \item Es un \alert{ciclo}: se avanza y se regresa
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Nació a finales de los noventa, creado por un grupo de empresas de distintas
+  % industrias. Por eso dice "entre industrias": no depende del giro ni del software.
+\end{frame}
+
+\begin{frame}{Fase 1 \textperiodcentered{} Entender el negocio}
+  \fasecrisp{1}
+    {¿Qué problema queremos resolver y qué decisión se va a tomar?}
+    {\item Platicar con quien hace la petición
+     \item Definir cómo sabremos que el proyecto tuvo éxito
+     \item Revisar tiempo, recursos y restricciones}
+    {objetivo y criterio de éxito}
+    {decidir en qué tiendas probar la promoción de café con pan.}
+  % NOTA: Es la fase que más se salta y la que más cuesta saltarse.
+  % Error común: empezar a mover datos sin saber para qué.
+\end{frame}
+
+\begin{frame}{Fase 2 \textperiodcentered{} Entender los datos}
+  \fasecrisp{2}
+    {¿Qué datos tenemos y qué tan buenos son?}
+    {\item Reunir los datos disponibles
+     \item Describirlos: filas, columnas, periodo
+     \item Buscar errores y huecos}
+    {descripción de los datos y su calidad}
+    {tickets por tienda y hora, con horas imposibles y sin la zona de la tienda.}
+  % NOTA: Error común: suponer que los datos vienen limpios.
+  % Aquí a veces se descubre que la pregunta no se puede responder: se regresa a la fase 1.
+\end{frame}
+
+\begin{frame}{Fase 3 \textperiodcentered{} Preparar los datos}
+  \fasecrisp{3}
+    {¿Cómo dejo los datos listos para analizar?}
+    {\item Limpiar errores de captura
+     \item Seleccionar y agrupar lo que sirve
+     \item Unir fuentes y crear columnas nuevas}
+    {la tabla lista para analizar}
+    {quitar errores, agrupar cafés por tienda y horario, y unir la zona.}
+  % NOTA: En el módulo 1 esto se hace en Excel (sesiones 5 y 6); en el módulo 2, con Python.
+\end{frame}
+
+\begin{frame}{Preparar los datos toma tiempo}
+  \ideacentral{Preparar los datos suele ser\\la fase más larga del proyecto.}
+  % NOTA: Es normal y no es tiempo perdido: un análisis sobre datos sucios da conclusiones falsas.
+\end{frame}
+
+\begin{frame}{Fase 4 \textperiodcentered{} Modelar}
+  \fasecrisp{4}
+    {¿Qué técnica responde la pregunta?}
+    {\item Elegir la técnica según la pregunta
+     \item Aplicarla a los datos preparados
+     \item Probar variantes y quedarse con la mejor}
+    {resultados del análisis o del modelo}
+    {comparar los cafés por día de cada tienda contra tiendas similares.}
+  % NOTA: "Modelar" no siempre es machine learning. En este módulo, modelar es una tabla
+  % dinámica o un gráfico bien elegido. Los modelos de ML llegan en el módulo 3.
+\end{frame}
+
+\begin{frame}{Fase 5 \textperiodcentered{} Evaluar}
+  \fasecrisp{5}
+    {¿El resultado responde la pregunta de negocio?}
+    {\item Revisar contra el criterio de éxito
+     \item Buscar explicaciones alternativas
+     \item Decidir: seguir, ajustar o volver a empezar}
+    {resultado revisado y siguiente paso}
+    {¿T-055 vende menos por su ubicación o porque cerró dos semanas por obras?}
+  % NOTA: Un resultado puede ser correcto en lo técnico e inútil para el negocio.
+  % Aquí se pregunta: ¿esto le sirve a quien tiene que decidir?
+\end{frame}
+
+\begin{frame}{Fase 6 \textperiodcentered{} Desplegar}
+  \fasecrisp{6}
+    {¿Cómo llega el resultado a quien decide?}
+    {\item Entregar un reporte o un dashboard
+     \item O poner un modelo a funcionar en un sistema
+     \item Dar seguimiento a los resultados}
+    {reporte, dashboard o modelo en uso}
+    {un reporte para la gerente y un dashboard semanal de la promoción.}
+  % NOTA: En este módulo el despliegue es el dashboard en Power BI (sesiones 10 y 11).
+  % En el módulo 4 se despliegan modelos en la nube.
+\end{frame}
+
+\begin{frame}{Es un ciclo, no una escalera}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}\centering
+      \begin{tikzpicture}
+        \crispnodos{0}
+        \draw[-{Stealth[length=5pt]}, doradotexto, dashed, line width=1pt] (f2) to[bend left=30] (f1);
+        \draw[-{Stealth[length=5pt]}, doradotexto, dashed, line width=1pt] (f4) to[bend left=30] (f3);
+        \draw[-{Stealth[length=5pt]}, doradotexto, dashed, line width=1pt] (f5.north east) .. controls (-0.9,0.5) .. (f1.south);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\color{doradotexto}\textbf{Regresos más comunes}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Al ver los datos, cambia la pregunta
+        \item El modelo pide preparar distinto los datos
+        \item La evaluación obliga a replantear el negocio
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Regresar no es fracasar, es parte del método. Las flechas punteadas
+  % son los regresos que el propio CRISP-DM dibuja.
+\end{frame}
+
+\begin{frame}{Más parecido a investigar que a programar}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body}
+        {\color{uadyazul}\faCode\hspace{0.4em}\textbf{Desarrollo de software}}\par\vspace{0.6em}
+        \small Se sabe qué se va a construir.\par\vspace{0.3em}
+        \small El plan se sigue casi en línea recta.
+      \end{beamercolorbox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body alerted}
+        {\color{doradotexto}\faMicroscope\hspace{0.4em}\textbf{Proyecto de datos}}\par\vspace{0.6em}
+        \small No se sabe qué se va a encontrar.\par\vspace{0.3em}
+        \small Se explora, se aprende y se ajusta.
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Idea de Provost y Fawcett: por eso un proyecto de datos se planea por etapas cortas.}\end{center}
+  \vfill
+\end{frame}
+
+% =====================================================================
+\section{Los epiciclos de análisis}
+% =====================================================================
+
+\begin{frame}{Dentro de cada fase}
+  \ideacentral{CRISP-DM dice \emph{qué} fases tiene un proyecto.\\[0.3em]Peng explica \emph{cómo} se trabaja dentro de cada una.}
+  % NOTA: Roger Peng y Elizabeth Matsui, The Art of Data Science, capítulo 2.
+\end{frame}
+
+\begin{frame}{El epiciclo: un ciclo pequeño que se repite}
+  \trespasos
+    {Qué esperas encontrar antes de ver los datos}
+    {Reúnes la información}
+    {¿Coincide? Si no, revisas la expectativa o los datos}
+  \vspace{0.4em}
+  \begin{center}\nota{Un \textbf{epiciclo} es un ciclo pequeño que gira dentro de uno más grande.}\end{center}
+  % NOTA: Peng toma el término de la astronomía antigua: círculos pequeños que giran
+  % sobre un círculo grande. Lo importante es el paso 1: escribir qué esperas ANTES de ver.
+\end{frame}
+
+\begin{frame}{Lo hacemos todos los días}
+  \trespasos
+    {«La despensa saldrá en unos \$800»}
+    {El ticket dice \$1,150}
+    {¿Me cobraron de más o compré más de lo que creía? Reviso el ticket}
+  % NOTA: Sin una expectativa, no hubiéramos notado que algo raro pasaba.
+  % Con los datos es igual: la expectativa es lo que permite ver la sorpresa.
+\end{frame}
+
+\begin{frame}{El epiciclo en el café}
+  \trespasos
+    {Las tiendas de oficinas venden mucho café de 7 a 9}
+    {Dos tiendas de oficinas venden 30\,\% menos que el resto}
+    {¿Error en los datos o algo real? Se revisa y surge una nueva pregunta}
+  % NOTA: Si los datos coinciden con lo esperado, se avanza. Si no, hay dos caminos:
+  % los datos están mal (se corrigen) o la expectativa estaba mal (se aprende algo nuevo).
+\end{frame}
+
+\begin{frame}{Cinco actividades, el mismo epiciclo}
+  \begin{center}
+  \begin{tikzpicture}[
+    act/.style={rounded corners=5pt, fill=azulclaro, minimum width=2.35cm, minimum height=1.7cm,
+                align=center, text width=2.15cm, font=\small}]
+    \foreach \t/\ic [count=\i] in {Plantear la pregunta/\faQuestionCircle, Explorar los datos/\faSearch, Construir modelos/\faProjectDiagram, Interpretar resultados/\faLightbulb, Comunicar resultados/\faComments}{
+      \node[act] (a\i) at (\i*2.75,0) {{\color{uadyazul}\ic}\\[3pt]\t};
+      \draw[-{Stealth[length=4pt]}, uadydorado, line width=1pt]
+        ($(a\i.north)+(-0.35,0.12)$) arc[start angle=200, end angle=-20, radius=0.37];
+    }
+    \foreach \i in {1,...,4}{\pgfmathtruncatemacro\j{\i+1}
+      \draw[-{Stealth[length=4pt]}, lineagris, line width=0.8pt] (a\i) -- (a\j);}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}\nota{En cada actividad se repite: expectativa, datos, comparar y ajustar.}\end{center}
+  % NOTA: Son las cinco actividades del análisis según Peng. La flecha circular sobre
+  % cada una representa el epiciclo.
+\end{frame}
+
+\begin{frame}{Del caso a la idea}
+  \ideacentral{Cuando los datos te sorprenden,\\ahí empieza el análisis.}
+\end{frame}
+
+% =====================================================================
+\section{Tipos de pregunta}
+% =====================================================================
+
+\begin{frame}{Antes de analizar}
+  \ideacentral{El tipo de pregunta decide qué análisis hacer\\y qué puedes concluir.}
+  % NOTA: Peng, capítulo 3. Es el primer epiciclo: plantear y refinar la pregunta.
+\end{frame}
+
+\begin{frame}{Seis tipos de pregunta}
+  \begin{center}
+  \begin{tikzpicture}[tipo/.style={tarjeta, minimum width=4.5cm, minimum height=2.1cm, text width=4.2cm}]
+    \node[tipo] at (0,1.2)    {{\color{uadyazul}\faChartBar}\hspace{0.4em}\textbf{Descriptiva}\\\nota{¿Cómo son los datos?}};
+    \node[tipo] at (4.8,1.2)  {{\color{uadyazul}\faSearch}\hspace{0.4em}\textbf{Exploratoria}\\\nota{¿Qué patrones o relaciones hay?}};
+    \node[tipo] at (9.6,1.2)  {{\color{uadyazul}\faUsers}\hspace{0.4em}\textbf{Inferencial}\\\nota{¿Lo que veo en una muestra vale para todos?}};
+    \node[tipo] at (0,-1.2)   {{\color{uadyazul}\faChartLine}\hspace{0.4em}\textbf{Predictiva}\\\nota{¿Qué pasará en un caso nuevo?}};
+    \node[tipo] at (4.8,-1.2) {{\color{uadyazul}\faCrosshairs}\hspace{0.4em}\textbf{Causal}\\\nota{Si cambio una cosa, ¿cambia la otra?}};
+    \node[tipo] at (9.6,-1.2) {{\color{uadyazul}\faCogs}\hspace{0.4em}\textbf{Mecanicista}\\\nota{¿Cómo exactamente una cosa produce la otra?}};
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Descriptiva resume, no interpreta. Exploratoria busca ideas, no las confirma.
+  % Inferencial generaliza de una muestra a la población. Predictiva no necesita saber
+  % por qué ocurre algo. Causal sí. Mecanicista explica el proceso completo; es rara fuera
+  % de ingeniería y ciencias.
+\end{frame}
+
+\begin{frame}{De menos a más exigente}
+  \vfill
+  \begin{center}
+  \begin{tikzpicture}
+    \shade[left color=azulclaro, right color=uadyazul] (0,-0.12) rectangle (13.2,0.12);
+    \draw[-{Stealth[length=8pt]}, uadyazul, line width=1.2pt] (13.2,0) -- (13.6,0);
+    \foreach \t [count=\i] in {Descriptiva, Exploratoria, Inferencial, Predictiva, Causal, Mecanicista}{
+      \fill[uadydorado] (\i*2.25-1.2,0) circle (5pt);
+      \node[font=\small, above=6pt] at (\i*2.25-1.2,0) {\t};
+    }
+    \node[font=\small, text=grisuave, anchor=north west] at (0,-0.35) {Más fácil de responder};
+    \node[font=\small, text=grisuave, anchor=north east] at (13.6,-0.35) {Pide más datos y más diseño};
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{En este módulo trabajaremos sobre todo preguntas descriptivas y exploratorias.}\end{center}
+  \vfill
+  % NOTA: Con Excel y Power BI se responden bien las descriptivas y exploratorias.
+  % Las predictivas llegan con los modelos del módulo 3.
+\end{frame}
+
+\begin{frame}{¿Qué tipo de pregunta es?}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{p{0.74\textwidth}l}
+    \toprule
+    \textbf{Pregunta sobre el café} & \textbf{Tipo} \\
+    \midrule
+    ¿Cuántos cafés vendió cada tienda en octubre? & \uncover<2->{\alert{Descriptiva}} \\
+    ¿Cuántos cafés venderá T-055 la próxima semana? & \uncover<3->{\alert{Predictiva}} \\
+    ¿Las tiendas de oficinas venden más café temprano? & \uncover<4->{\alert{Exploratoria}} \\
+    ¿La promoción de café con pan aumenta las ventas? & \uncover<5->{\alert{Causal}} \\
+    Lo visto en 20 tiendas, ¿se cumple en las 300? & \uncover<6->{\alert{Inferencial}} \\
+    \bottomrule
+  \end{tabular}
+  % NOTA: Pedir al grupo que responda en el chat antes de revelar cada respuesta.
+\end{frame}
+
+\begin{frame}{Cuidado: ir juntos no es causar}
+  \ideacentral{Que dos cosas aparezcan juntas\\no significa que una cause la otra.}
+  % NOTA: Una pregunta exploratoria no responde una causal. Ejemplo: en las tiendas con
+  % más café también se vende más pan, pero puede ser que ambas cosas dependan de cuánta
+  % gente entra a la tienda. Para probar causa se necesita, por ejemplo, un experimento:
+  % aplicar la promoción en unas tiendas y en otras no.
+\end{frame}
+
+\begin{frame}{¿Qué hace buena a una pregunta?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faUserTie}\par\vspace{0.5em}
+      \textbf{Le importa a alguien}\par\nota{Su respuesta apoya una decisión}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faBullseye}\par\vspace{0.5em}
+      \textbf{Es específica}\par\nota{Dice qué, dónde y cuándo}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faTable}\par\vspace{0.5em}
+      \textbf{Se puede responder}\par\nota{Existen datos para hacerlo}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faLightbulb}\par\vspace{0.5em}
+      \textbf{Tiene sentido}\par\nota{Hay una razón para esperar algo}
+    \end{column}
+  \end{columns}
+  % NOTA: Peng agrega que no debe estar ya respondida: si alguien ya la contestó, mejor
+  % usar esa respuesta o hacer una pregunta más precisa.
+\end{frame}
+
+\begin{frame}{De una pregunta vaga a una buena}
+  \vfill
+  \begin{center}
+  \begin{tikzpicture}
+    \node[rounded corners=6pt, fill=lineagris!60, text width=3.6cm, minimum height=2.3cm, align=center, inner sep=8pt] (a)
+      {\nota{Vaga}\\[0.4em]«¿Qué pasa\\con el café?»};
+    \node[rounded corners=6pt, fill=uadyazul, text=white, text width=7.4cm, minimum height=2.3cm, align=center, inner sep=8pt, right=1.4cm of a] (b)
+      {{\small\color{doradoclaro}Específica y respondible}\\[0.4em]¿Cuántos cafés por día vende cada tienda\\de oficinas entre 7:00 y 9:00,\\de agosto a octubre?};
+    \draw[-{Stealth[length=6pt]}, uadydorado, line width=1.4pt] (a) -- (b);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Refinar la pregunta también es un epiciclo: se ajusta varias veces.}\end{center}
+  \vfill
+\end{frame}
+
+\begin{frame}{Tipo de pregunta y tipo de tarea}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body}
+        {\color{uadyazul}\faQuestionCircle\hspace{0.4em}\textbf{Tipo de pregunta}}\par\vspace{0.4em}
+        \small \emph{Qué} quieres saber.\par\vspace{0.4em}
+        \nota{Descriptiva, predictiva, causal…}
+      \end{beamercolorbox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body alerted}
+        {\color{doradotexto}\faTools\hspace{0.4em}\textbf{Tipo de tarea}}\par\vspace{0.4em}
+        \small \emph{Cómo} lo vas a resolver.\par\vspace{0.4em}
+        \nota{Clasificación, regresión, agrupamiento…}
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}
+    ¿Cuántos cafés venderá T-055 la próxima semana?\\[0.4em]
+    \alert{Predictiva} \hspace{0.5em}{\color{uadydorado}\faArrowRight}\hspace{0.5em} \alert{Regresión}
+  \end{center}
+  \vfill
+  % NOTA: Conecta con la sesión 2. Primero se define la pregunta; la tarea viene después.
+\end{frame}
+
+% =====================================================================
+\section{Tu proyecto: elegir un dataset}
+% =====================================================================
+
+\begin{frame}{Tu proyecto empieza hoy}
+  \ideacentral{Hoy eliges el conjunto de datos\\que te acompañará todo el módulo.}
+  % NOTA: Con este dataset harán todo: tablas, funciones, tablas dinámicas, gráficos,
+  % storytelling y el dashboard final. Vale la pena elegir con calma.
+\end{frame}
+
+\begin{frame}{¿Dónde buscar datos?}
+  \begin{center}
+  \begin{tikzpicture}[fte/.style={tarjeta, minimum width=4.4cm, minimum height=1.9cm, text width=4.1cm}]
+    \node[rounded corners=6pt, fill=uadyazul, text=white, minimum width=4.6cm, minimum height=4.3cm,
+          text width=4.2cm, align=center] at (0,0)
+      {{\fontsize{26}{28}\selectfont\faDatabase}\\[0.5em]\textbf{Kaggle}\\[0.3em]
+       {\small Miles de datasets de todos los temas, casi siempre en CSV}\\[0.6em]
+       \colorbox{uadydorado}{\scriptsize\color{white}\textbf{\,RECOMENDADA\,}}};
+    \node[fte] at (5.4,1.1)  {{\color{uadyazul}\faChartPie}\hspace{0.4em}\textbf{INEGI}\\\nota{Estadística oficial de México}};
+    \node[fte] at (10.1,1.1) {{\color{uadyazul}\faLandmark}\hspace{0.4em}\textbf{datos.gob.mx}\\\nota{Datos abiertos del gobierno}};
+    \node[fte] at (5.4,-1.1) {{\color{uadyazul}\faGlobeAmericas}\hspace{0.4em}\textbf{Banco Mundial}\\\nota{Indicadores por país y año}};
+    \node[fte] at (10.1,-1.1){{\color{uadyazul}\faSearch}\hspace{0.4em}\textbf{Google Dataset Search}\\\nota{Buscador de datasets}};
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: kaggle.com/datasets · inegi.org.mx · datos.gob.mx · datos.bancomundial.org ·
+  % datasetsearch.research.google.com. Kaggle es la recomendada porque los datos ya vienen
+  % en un archivo, con descripción de columnas y comentarios de otros usuarios.
+  % INEGI y datos.gob.mx son buena opción para temas de México, pero a veces los archivos
+  % son grandes o vienen en varios pedazos.
+\end{frame}
+
+\begin{frame}{Cómo buscar en Kaggle}
+  \vfill
+  \begin{center}
+  \begin{tikzpicture}[
+    eta/.style={rounded corners=5pt, fill=azulclaro, minimum width=2.9cm, minimum height=2.7cm,
+                align=center, text width=2.7cm, font=\small}]
+    \node[eta] (e1) at (0,0)   {{\color{uadyazul}\faUserPlus}\\[2pt]\textbf{Crea tu cuenta}\\\nota{gratuita}};
+    \node[eta] (e2) at (3.6,0) {{\color{uadyazul}\faSearch}\\[2pt]\textbf{Datasets}\\\nota{busca un tema que te guste}};
+    \node[eta] (e3) at (7.2,0) {{\color{uadyazul}\faFilter}\\[2pt]\textbf{Filtra}\\\nota{formato CSV y tamaño pequeño}};
+    \node[eta, fill=uadyazul, text=white] (e4) at (10.8,0) {\faClipboardCheck\\[2pt]\textbf{Revisa la ficha}\\{\scriptsize descripción, columnas y \emph{Usability}}};
+    \foreach \a/\b in {e1/e2,e2/e3,e3/e4}
+      \draw[flecha] (\a) -- (\b);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{\emph{Usability}: calificación de 0 a 10 de qué tan bien documentado está.}\end{center}
+  \vfill
+  % NOTA: Sugerir ordenar por "Most Votes" para ver los más usados. Si el dataset tiene
+  % varios archivos, elegir uno solo para el proyecto.
+\end{frame}
+
+\begin{frame}{¿Cómo elegir tu dataset?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\color{matcha}\textbf{\faCheck\hspace{0.4em}Busca}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Una tabla en CSV o Excel
+        \item Menos de 25 MB
+        \item Datos reales, no simulados
+        \item Un tema que te interese
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\color{beni}\textbf{\faTimes\hspace{0.4em}Evita}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Imágenes, audio o texto libre
+        \item Datos sin descripción de columnas
+        \item Datos personales identificables
+        \item Archivos enormes o en muchos pedazos
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: 25 MB es el límite para subirlo al portafolio de GitHub. En Kaggle hay muchos
+  % datasets generados artificialmente (sintéticos): la descripción suele decirlo, y sus
+  % "hallazgos" no significan nada.
+\end{frame}
+
+\begin{frame}{Requisitos mínimos de tu tabla}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faTable}\par\vspace{0.5em}
+      \textbf{Una sola tabla}\par\nota{De 1,000 a 100,000 filas}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faTags}\par\vspace{0.5em}
+      \textbf{2 o más categorías}\par\nota{Con pocos valores: región, tipo, género}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faCalculator}\par\vspace{0.5em}
+      \textbf{2 o más columnas numéricas}\par\nota{Cantidades, montos, edades}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadyazul}\LARGE\faCalendar*}\par\vspace{0.5em}
+      \textbf{Una fecha}\par\nota{Año, mes o día (deseable)}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.6em,rounded=true]{block body alerted}
+    \centering Si tu tabla no cumple, busca otra: con ella trabajarás hasta el dashboard.
+  \end{beamercolorbox}
+  \vfill
+  % NOTA: Por qué cada requisito. Con menos de 1,000 filas las tablas dinámicas dicen poco;
+  % con más de 100,000, Excel se vuelve lento en una laptop modesta. Las categorías con
+  % pocos valores (no cientos, como nombres de producto) son las filas y columnas de las
+  % tablas dinámicas y los segmentadores de Power BI. Las columnas numéricas son lo que se
+  % suma, cuenta y promedia en la sesión 6. La fecha permite ver tendencias en la sesión 8.
+  % Revisa las fichas antes de la sesión 5 para detectar a tiempo un dataset que no sirva.
+\end{frame}
+
+\begin{frame}{Tu ficha de proyecto}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[rounded corners=6pt, fill=azulclaro!70, text width=11.5cm, inner sep=14pt, align=left] {%
+      {\ttfamily\color{uadyazul}\# [Título de mi proyecto]}\\[0.7em]
+      {\ttfamily\color{doradotexto}Pregunta:}\hspace{0.5em}¿…?\\[0.35em]
+      {\ttfamily\color{doradotexto}Tipo de pregunta:}\hspace{0.5em}descriptiva, exploratoria…\\[0.35em]
+      {\ttfamily\color{doradotexto}Fuente:}\hspace{0.5em}nombre y enlace\\[0.35em]
+      {\ttfamily\color{doradotexto}Variables:}\hspace{0.5em}las columnas principales\\[0.35em]
+      {\ttfamily\color{doradotexto}¿A quién le sirve?:}\hspace{0.5em}quién decide y qué decisión apoya};
+  \end{tikzpicture}
+  \end{center}
+  \begin{center}\nota{Es la base del reporte final de tu proyecto.}\end{center}
+  % NOTA: Esta ficha alimenta las secciones "Pregunta" y "Datos" del README del proyecto
+  % que se entrega en la sesión 15.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item CRISP-DM organiza un proyecto en seis fases, y casi siempre se regresa a una anterior.
+    \item Dentro de cada fase se trabaja en epiciclos: expectativa, datos, comparar y ajustar.
+    \item El tipo de pregunta decide qué análisis hacer y qué se puede concluir.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{20 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/03-ficha-proyecto.md}
+    \item Elige tu dataset (te recomiendo Kaggle) y revisa que cumpla los requisitos mínimos
+    \item Escribe la pregunta de tu proyecto y su tipo
+    \item Anota la fuente con su enlace y las variables principales
+    \item ¿A quién le sirve la respuesta y qué decisión apoya?
+  \end{portafolio}
+\end{frame}
+
+\begin{frame}{Antes del jueves}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faGit}\par\vspace{0.5em}
+      \textbf{Instala Git}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faCode}\par\vspace{0.5em}
+      \textbf{Instala VS Code}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faGithub}\par\vspace{0.5em}
+      \textbf{Crea tu cuenta de GitHub}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.6em,rounded=true]{block body alerted}
+    \centering Sigue la guía de Moodle. El jueves subimos juntos tu primer portafolio.
+  \end{beamercolorbox}
+  \vfill
+  % NOTA: Guarda por ahora tus archivos 01 a 03 en una carpeta de tu computadora.
+  % Quien no pueda instalar en su equipo encontrará una alternativa en la guía.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Provost y Fawcett, \emph{Data Science for Business}}
+    \lectura{Peng y Matsui, \emph{The Art of Data Science}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

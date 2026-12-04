@@ -1,0 +1,101 @@
+table gapminder
+	lineageTag: acc4a6b1-d3e2-4ec5-a05a-51ad58f9bd83
+
+	measure pib_por_año_de_vida = DIVIDE(SUM(gapminder[PIB per cápita]), SUM(gapminder[Esperanza de vida]))
+		formatString: #,0.0
+		lineageTag: 1252831e-641a-4514-9918-56b53799c88b
+
+	measure 'Población (miles de millones)' = SUM(gapminder[Población]) / 1000000000
+		formatString: #,0.00
+		lineageTag: 278bd664-142a-4124-b72d-1c702b094d09
+
+	measure 'Esperanza de vida promedio' = AVERAGE(gapminder[Esperanza de vida])
+		formatString: 0.0" años"
+		lineageTag: 6b1f3c2a-8d4e-4a7b-9c11-2f5e8a9d0b31
+
+	measure 'Número de países' = DISTINCTCOUNT(gapminder[País])
+		formatString: #,0
+		lineageTag: 9a2c4e6f-1b3d-4f5a-8e7c-0d9b2a4c6e81
+
+	column País
+		dataType: string
+		lineageTag: 98d6122c-688d-49c5-8345-cd0e454aa552
+		summarizeBy: none
+		sourceColumn: País
+
+		annotation SummarizationSetBy = Automatic
+
+	column Continente
+		dataType: string
+		lineageTag: e209acc9-2c24-4455-8b42-0f5526957f30
+		summarizeBy: none
+		sourceColumn: Continente
+
+		annotation SummarizationSetBy = Automatic
+
+	column Subregión
+		dataType: string
+		lineageTag: f870e5f0-a82d-470c-8edb-ad81206dadb1
+		summarizeBy: none
+		sourceColumn: Subregión
+
+		annotation SummarizationSetBy = Automatic
+
+	column Año
+		dataType: int64
+		formatString: 0
+		lineageTag: 1c15a04a-234d-4152-9046-5e92bb1bcbe8
+		summarizeBy: sum
+		sourceColumn: Año
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Esperanza de vida'
+		dataType: double
+		lineageTag: 2f664d7b-f3d0-4167-8fbc-b34f6e5940b8
+		summarizeBy: sum
+		sourceColumn: Esperanza de vida
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Población
+		dataType: int64
+		formatString: 0
+		lineageTag: 5ec5a9a9-cecd-4bab-bf1f-941525ef3809
+		summarizeBy: sum
+		sourceColumn: Población
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'PIB per cápita'
+		dataType: double
+		formatString: 0
+		lineageTag: d3b5c2eb-f637-41fb-9e92-d70de86370c9
+		summarizeBy: sum
+		sourceColumn: PIB per cápita
+
+		changedProperty = DataType
+
+		annotation SummarizationSetBy = Automatic
+
+	column PIB = [Población]*[PIB per cápita]
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: dce45106-ef2e-4354-8201-700969614181
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gapminder = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents("C:\Users\jorge\OneDrive - Universidad Autonoma de Yucatan\Curso 1 - Diplomado Ciencia de Datos\M1_Fundamentos_y_estrategia_en_CD\sesion_10\datos\gapminder.csv"),[Delimiter=",", Columns=7, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Encabezados promovidos" = Table.PromoteHeaders(Origen, [PromoteAllScalars=true]),
+				    #"Tipo cambiado" = Table.TransformColumnTypes(#"Encabezados promovidos",{{"País", type text}, {"Continente", type text}, {"Subregión", type text}, {"Año", Int64.Type}, {"Esperanza de vida", type number}, {"Población", Int64.Type}, {"PIB per cápita", Int64.Type}})
+				in
+				    #"Tipo cambiado"
+
+	annotation PBI_ResultType = Table
+

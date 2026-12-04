@@ -1,0 +1,234 @@
+% =====================================================================
+%  Sesión 1 · ¿Qué es la Ciencia de Datos?
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+
+\title{¿Qué es la Ciencia de Datos?}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 1}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{14 de noviembre de 2026}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{1}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Distinguir qué es la ciencia de datos, en qué se diferencia de la IA, el aprendizaje automático y el Big Data, y qué roles la componen.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Ciencia de datos, ML, IA y Big Data}
+% =====================================================================
+
+\begin{frame}{Para empezar}
+  \ideacentral{¿Qué decisión de tu trabajo\\se tomaría mejor con datos?}
+\end{frame}
+
+\begin{frame}{Ciencia de datos}
+  \ideacentral{Principios, procesos y técnicas para extraer\\conocimiento útil de los datos\\y \alert{tomar mejores decisiones}.}
+\end{frame}
+
+\begin{frame}{Tres saberes que se cruzan}
+  \begin{center}
+  \begin{tikzpicture}
+    \fill[azulclaro, opacity=0.9] (0,0.9) circle (1.75cm);
+    \fill[doradoclaro, opacity=0.75] (-1.25,-0.95) circle (1.75cm);
+    \fill[matcha!18, opacity=0.75] (1.25,-0.95) circle (1.75cm);
+    \draw[lineagris, line width=0.8pt] (0,0.9) circle (1.75cm) (-1.25,-0.95) circle (1.75cm) (1.25,-0.95) circle (1.75cm);
+    \node[align=center, text=uadyazul] at (0,1.85) {\faSquareRoot*\\[2pt]\small Matemáticas\\\small y estadística};
+    \node[align=center, text=doradotexto] at (-2.0,-1.45) {\faCode\\[2pt]\small Programación};
+    \node[align=center, text=matcha] at (2.0,-1.45) {\faBriefcase\\[2pt]\small Conocimiento\\\small del negocio};
+    \node[align=center, font=\small\bfseries, text=uadyazul] at (0,-0.35) {Ciencia\\de datos};
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Conceptos que se confunden}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{tikzpicture}
+        \fill[azulclaro] (0,0) ellipse (3.3cm and 2.2cm);
+        \fill[azulclaro!60!uadyazul!35] (0.55,-0.25) ellipse (2.3cm and 1.5cm);
+        \fill[uadyazul!70] (1.35,-0.7) ellipse (1.1cm and 0.7cm);
+        \draw[uadydorado, line width=1.4pt, dashed] (2.1,-0.4) ellipse (2.0cm and 1.45cm);
+        \node[font=\small\bfseries, text=uadyazul] at (-1.9,1.45) {Inteligencia artificial};
+        \node[font=\small, text=uadyazul, align=center] at (-0.45,0.45) {Aprendizaje\\automático};
+        \node[font=\scriptsize, text=white, align=center] at (1.35,-0.7) {Aprendizaje\\profundo};
+        \node[font=\small\bfseries, text=doradotexto, align=center] at (3.75,1.45) {Ciencia\\de datos};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \small
+      \textbf{IA:} máquinas que realizan tareas que asociamos con la inteligencia.\par\vspace{0.6em}
+      \textbf{\termino{Aprendizaje automático}{machine learning}:} modelos que aprenden patrones de los datos.\par\vspace{0.6em}
+      \textbf{Ciencia de datos:} usa ML, pero también estadística, visualización y negocio.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Big Data}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faDatabase}\par\vspace{0.5em}
+      \textbf{Volumen}\par
+      \nota{Más datos de los que cabe en una computadora.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faBolt}\par\vspace{0.5em}
+      \textbf{Velocidad}\par
+      \nota{Datos que llegan y deben procesarse al instante.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faLayerGroup}\par\vspace{0.5em}
+      \textbf{Variedad}\par
+      \nota{Tablas, texto, imágenes, audio, sensores.}
+    \end{column}
+  \end{columns}
+  \vspace{2em}
+  \begin{center}\nota{Big Data describe los \emph{datos}; la ciencia de datos describe lo que \emph{hacemos} con ellos.}\end{center}
+\end{frame}
+
+\begin{frame}{¿Cuál es cuál?}
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabular}{p{0.62\textwidth}l}
+    \toprule
+    \textbf{Situación} & \textbf{Concepto} \\
+    \midrule
+    Un tablero con las ventas del mes por sucursal & \uncover<2->{\alert{Análisis de datos / BI}} \\
+    Un modelo que predice qué cliente no pagará su crédito & \uncover<3->{\alert{Aprendizaje automático}} \\
+    Un asistente que redacta un correo a partir de tus notas & \uncover<4->{\alert{IA generativa}} \\
+    Procesar millones de transacciones por segundo & \uncover<5->{\alert{Big Data}} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =====================================================================
+\section{Roles y ciclo de vida de un proyecto}
+% =====================================================================
+
+\begin{frame}{Roles en el área de datos}
+  \begin{center}
+  \begin{tikzpicture}[
+    rol/.style={rounded corners=5pt, draw=lineagris, line width=0.8pt, fill=papel,
+                minimum width=4.5cm, minimum height=2.35cm, align=center, text width=4.2cm}]
+    \node[rol] at (0,1.3)    {{\color{uadyazul}\Large\faSitemap}\\[3pt]\textbf{Arquitecto de datos}\\\nota{Diseña cómo se guardan los datos}};
+    \node[rol] at (4.8,1.3)  {{\color{uadyazul}\Large\faCogs}\\[3pt]\textbf{Ingeniero de datos}\\\nota{Construye los flujos de datos}};
+    \node[rol] at (9.6,1.3)  {{\color{uadyazul}\Large\faChartBar}\\[3pt]\textbf{Analista de datos}\\\nota{Analiza y reporta hallazgos}};
+    \node[rol] at (0,-1.3)   {{\color{uadyazul}\Large\faTachometer*}\\[3pt]\textbf{Desarrollador de BI}\\\nota{Crea tableros e indicadores}};
+    \node[rol] at (4.8,-1.3) {{\color{uadyazul}\Large\faFlask}\\[3pt]\textbf{Científico de datos}\\\nota{Construye modelos predictivos}};
+    \node[rol] at (9.6,-1.3) {{\color{uadyazul}\Large\faRocket}\\[3pt]\textbf{Ingeniero de ML}\\\nota{Lleva modelos a producción}};
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Lo que todos los roles comparten}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadydorado}\LARGE\faGithub}\par\vspace{0.5em}
+      \textbf{Git y GitHub}\par\nota{Control de versiones}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadydorado}\LARGE\faCloud}\par\vspace{0.5em}
+      \textbf{Nube}\par\nota{AWS, Azure, GCP}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadydorado}\LARGE\faRobot}\par\vspace{0.5em}
+      \textbf{IA generativa}\par\nota{Asistentes y agentes}
+    \end{column}
+    \begin{column}{0.23\textwidth}\centering
+      {\color{uadydorado}\LARGE\faUsers}\par\vspace{0.5em}
+      \textbf{Trabajo en equipo}\par\nota{Scrum, Kanban}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ciclo de vida de un proyecto}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}\centering
+      \begin{tikzpicture}[
+        fase/.style={rounded corners=4pt, fill=azulclaro, draw=none, font=\small,
+                     minimum width=2.3cm, minimum height=0.75cm, align=center, text=uadyazul}]
+        \foreach \t [count=\i] in {Entender\\el negocio, Entender\\los datos, Preparar\\los datos, Modelar, Evaluar, Desplegar}{
+          \pgfmathsetmacro\ang{90 - (\i-1)*60}
+          \node[fase] (f\i) at (\ang:2.35cm) {\t};
+        }
+        \foreach \i in {1,...,6}{
+          \pgfmathtruncatemacro\j{mod(\i,6)+1}
+          \draw[-{Stealth[length=5pt]}, uadydorado, line width=1pt] (f\i) to[bend left=18] (f\j);
+        }
+        \node[font=\large, text=uadydorado] at (0,0) {\faDatabase};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \textbf{CRISP-DM}\par\vspace{0.4em}
+      \nota{Estándar de la industria para organizar proyectos de datos.}\par\vspace{1em}
+      Es un \alert{ciclo}: casi siempre se regresa a una fase anterior.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{El diplomado recorre el ciclo}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.7}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Módulo} & \textbf{Fases} & \textbf{Herramientas} \\
+    \midrule
+    {\color{uadydorado}\textbf{1}} Fundamentos y estrategia & Negocio, comunicación & Excel, Power BI, GitHub \\
+    {\color{uadydorado}\textbf{2}} Gestión de datos & Entender y preparar datos & Python, pandas, SQL \\
+    {\color{uadydorado}\textbf{3}} Machine Learning & Modelar y evaluar & scikit-learn \\
+    {\color{uadydorado}\textbf{4}} Despliegue y nube & Desplegar & Docker, APIs, nube \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item La ciencia de datos empieza con una decisión, no con los datos.
+    \item IA, aprendizaje automático, ciencia de datos y Big Data son conceptos distintos que se traslapan.
+    \item Cada rol cubre una parte distinta del ciclo de vida de un proyecto.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{20 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/01-perfil.md}
+    \item \textbf{Quién soy:} formación y a qué me dedico
+    \item \textbf{Mis datos hoy:} qué hago con datos en mi trabajo
+    \item \textbf{Un problema que me gustaría resolver con datos}, en 2 o 3 líneas
+    \item \textbf{El rol que me interesa} del mapa de roles y por qué
+  \end{portafolio}
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Provost y Fawcett, \emph{Data Science for Business}}
+    \lectura{Reis y Housley, \emph{Fundamentals of Data Engineering}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

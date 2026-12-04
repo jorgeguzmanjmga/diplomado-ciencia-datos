@@ -1,0 +1,782 @@
+% =====================================================================
+%  Sesión 8 · Principios de visualización
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, jueves 18:00-20:00):
+%   0:00-0:15  De explorar a explicar
+%   0:15-0:50  Elegir el gráfico según la pregunta
+%   0:50-1:05  Gráficos que confunden
+%   1:05-1:40  Quitar el ruido y dirigir la atención (incluye la demo en Excel)
+%   1:40-1:45  Cierre
+%   1:45-2:00  Cuestionario en Moodle
+% NOTA: Datos nuevos: datos/gapminder.csv (se comparte con el grupo).
+%   1704 filas: 142 países, cada 5 años de 1952 a 2007.
+%   Columnas: País, Continente, Año, Esperanza de vida, Población, PIB per cápita.
+%   Fuente: Fundación Gapminder (gapminder.org), versión del paquete «gapminder» de Jenny
+%   Bryan, la misma que traen plotly y otros paquetes de Python. Licencia CC BY 4.0.
+%   Nombres de países y continentes traducidos al español.
+% NOTA: Los promedios por continente son el promedio simple de los países (lo que da una
+%   tabla dinámica), no ponderado por población. Oceanía solo tiene 2 países (Australia y
+%   Nueva Zelanda): sirve para recordar el paso 3 del checklist de Peng.
+% NOTA: Todas las gráficas se dibujan aquí con pgfplots a partir de esos datos;
+%   figuras/dispersion-2007.dat tiene los 142 puntos de 2007 para la dispersión.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{colortbl}
+\usetikzlibrary{matrix}
+
+\title{Principios de visualización}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 8}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{26 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center},
+  hoja/.style={matrix of nodes, nodes in empty cells, ampersand replacement=\&,
+    row sep=-\pgflinewidth, column sep=-\pgflinewidth,
+    nodes={draw=lineagris, fill=white, minimum height=0.52cm, font=\scriptsize,
+           text depth=0.15ex, inner sep=2pt, anchor=center}},
+  enc/.style={fill=azulclaro, font=\scriptsize\bfseries, text=uadyazul},
+  boton/.style={draw=lineagris, fill=lineagris!40, font=\tiny, text=grisuave, inner sep=2pt}}
+
+\newcommand{\menu}[1]{\colorbox{azulclaro}{\strut\footnotesize #1}}
+
+% La ruta del analista: \ruta{primer paso resaltado}{último paso resaltado}
+\newcommand{\ruta}[2]{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave},
+  hoy/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \pgfmathtruncatemacro\dentro{(\i>=#1)*(\i<=#2)}
+    \ifnum\dentro=1
+      \node[paso,hoy] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \else
+      \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \fi
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=lineagris, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \path (p#1.north) -- (p#2.north) node[midway, above=3pt, font=\scriptsize\bfseries,
+        text=doradotexto] {Hoy};
+\end{tikzpicture}
+\end{center}}
+
+% ---------------------------------------------------------------------
+%  Estilos de las gráficas (pgfplots)
+% ---------------------------------------------------------------------
+\pgfplotsset{
+  base/.style={width=10.5cm, height=5.4cm, scale only axis=false,
+    tick label style={font=\scriptsize, text=tinta}, label style={font=\scriptsize, text=grisuave},
+    axis line style={grisuave}, tick style={draw=none},
+    /pgf/number format/1000 sep={,}},
+  % Gráfico de columnas por continente, 2007
+  cont/.style={base, ybar, bar width=1cm, xtick=data, ymin=0, ymax=90,
+    enlarge x limits=0.15},
+  alfabetico/.style={symbolic x coords={África,América,Asia,Europa,Oceanía},
+    xtick={África,América,Asia,Europa,Oceanía}},
+  ordenado/.style={symbolic x coords={Oceanía,Europa,América,Asia,África},
+    xtick={Oceanía,Europa,América,Asia,África}},
+  excel/.style={ytick={0,10,...,90}, ymajorgrids, grid style={lineagris}, clip=false,
+    legend style={font=\scriptsize, draw=lineagris}, legend pos=outer north east,
+    title={Total}, title style={font=\small, text=tinta}},
+  limpio/.style={axis x line*=bottom, hide y axis, nodes near coords,
+    nodes near coords style={font=\scriptsize, text=tinta,
+      /pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/fixed zerofill}},
+  gris/.style={fill=grisuave!45, draw=none, bar shift=0pt},
+  resalta/.style={fill=uadydorado, draw=none, bar shift=0pt},
+  azulexcel/.style={fill=uadyazul!60, draw=none, bar shift=0pt}}
+
+% Datos: esperanza de vida promedio por continente en 2007
+\newcommand{\datoscont}{(África,54.8) (América,73.6) (Asia,70.7) (Europa,77.6) (Oceanía,80.7)}
+\newcommand{\datoscontsinafrica}{(América,73.6) (Asia,70.7) (Europa,77.6) (Oceanía,80.7)}
+
+% Botones de campo que pone Excel en un gráfico dinámico
+\newcommand{\botonesexcel}{%
+  \node[boton, anchor=south west] at (rel axis cs:0,1.04) {Promedio de Esperanza de vida \faCaretDown};
+  \node[boton, anchor=north west] at (rel axis cs:0,-0.13) {Continente \faCaretDown};}
+
+% ¿Cuántos 3 hay? \T es un 3 (normal o resaltado)
+\newcommand{\T}{3}
+\newcommand{\cuadrodigitos}{%
+  {\ttfamily\Large\color{tinta}
+  4672401\T484708887894718405878715\\
+  1179710641884929180842\T898586722\\
+  918\T6889452685818846405645075757\\
+  271204251076297\T2798771915101188\\
+  6288291402679156660840909226\T811\\
+  4948827119\T288189768404081140990}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{8}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Elegir el gráfico adecuado para cada pregunta\\y quitarle todo lo que no ayude a verla.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{De explorar a explicar}
+% =====================================================================
+
+\begin{frame}{La ruta del analista}
+  \ruta{6}{6}
+  % NOTA: Ya preguntamos, revisamos, ordenamos, calculamos y exploramos. Hoy empieza el último
+  % paso: comunicar. Hoy es el gráfico; el sábado, la historia.
+\end{frame}
+
+\begin{frame}{Cien ostras para dos perlas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}\centering
+      {\color{grisuave}\fontsize{32}{36}\selectfont\faSearch}\par\vspace{0.6em}
+      \textbf{Explorar} \nota{(sesión 7)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Abres las 100 ostras
+        \item Muchas preguntas, muchas tablas
+        \item El gráfico es para \alert{ti}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}\centering
+      {\color{uadydorado}\fontsize{32}{36}\selectfont\faGem}\par\vspace{0.6em}
+      \textbf{Explicar} \nota{(hoy)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Muestras solo las 2 perlas
+        \item Un mensaje por gráfico
+        \item El gráfico es para \alert{otra persona}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: La imagen es de Knaflic: para encontrar 2 perlas abres 100 ostras, pero a tu jefe
+  % no le enseñas las 100 ostras. Análisis exploratorio vs. explicativo. Todo lo de hoy es
+  % para el explicativo: cuando ya sabes qué encontraste y se lo vas a mostrar a alguien.
+\end{frame}
+
+\begin{frame}{Datos nuevos: Gapminder}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=1.35cm}},
+          column 2/.style={nodes={text width=1.35cm}},
+          column 3/.style={nodes={text width=0.7cm, align=right}},
+          column 4/.style={nodes={text width=1.3cm, align=right}},
+          column 5/.style={nodes={text width=1.4cm, align=right}},
+          column 6/.style={nodes={text width=1.1cm, align=right}}] {
+          |[enc]| País \& |[enc]| Continente \& |[enc]| Año \& |[enc]| {\tiny Esperanza de vida} \& |[enc]| Población \& |[enc]| {\tiny PIB per cápita} \\
+          México \& América \& 1952 \& 50.8 \& 30,144,317 \& 3,478 \\
+          México \& América \& 1957 \& 55.2 \& 35,015,548 \& 4,132 \\
+          \ldots \& \ldots \& \ldots \& \ldots \& \ldots \& \ldots \\
+          México \& América \& 2007 \& 76.2 \& 108,700,891 \& 11,978 \\
+        };
+      \end{tikzpicture}
+      \fuente{Fundación Gapminder (gapminder.org).}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item \alert{142 países}, cada 5 años, de 1952 a 2007
+        \item 1,704 filas, ya ordenadas
+        \item Archivo: \texttt{gapminder.csv}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Compartir datos/gapminder.csv. Abrirlo, Insertar → Tabla y nombrarla tGapminder,
+  % como en la sesión 5. PIB per cápita en dólares internacionales ajustados por inflación.
+  % Gapminder es la fundación de Hans Rosling; su charla «Las mejores estadísticas que has
+  % visto» (TED, 2006) usa justo estos datos y es un buen video para el sábado.
+\end{frame}
+
+\begin{frame}{La pregunta de hoy}
+  \ideacentral{¿Vivimos más que hace 50 años?\\¿En todas partes por igual?}
+  % NOTA: Pedir una apuesta en el chat: ¿cuántos años vivía en promedio una persona en 1952?
+  % ¿Y en 2007? Respuesta: 49 y 67 años (promedio de los 142 países). Es el epiciclo de
+  % siempre: expectativa, datos, comparar.
+\end{frame}
+
+% =====================================================================
+\section{Elegir el gráfico según la pregunta}
+% =====================================================================
+
+\begin{frame}{Primero la pregunta}
+  \ideacentral{No hay un gráfico «bonito».\\Hay un gráfico que responde tu pregunta.}
+  % NOTA: Mismo principio de las sesiones 6 y 7: primero la pregunta, después la herramienta.
+  % Con 4 o 5 gráficos se resuelve casi todo en el trabajo diario.
+\end{frame}
+
+\begin{frame}{Seis preguntas, seis respuestas}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si quieres mostrar\ldots} & \textbf{Usa\ldots} \\
+    \midrule
+    Uno o dos números importantes & \textbf{El número, grande} \\
+    Comparar grupos & \textbf{Barras}, ordenadas \\
+    Cómo cambia algo en el tiempo & \textbf{Líneas} \\
+    Cómo cambió entre dos momentos & \textbf{Pendiente} \\
+    Si dos variables se relacionan & \textbf{Dispersión} \\
+    Muchos valores para consultar & \textbf{Tabla} con color \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Es la columna nueva de la chuleta. Cada fila es una diapositiva a continuación,
+  % todas con los datos de Gapminder.
+\end{frame}
+
+\begin{frame}{Uno o dos números: el número, grande}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.42\textwidth}\centering
+      {\color{doradotexto}\fontsize{60}{64}\selectfont\bfseries +25}\par\vspace{0.3em}
+      {\Large\color{uadyazul}años de vida}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large La esperanza de vida en \textbf{México} pasó de \textbf{51} a \textbf{76 años} entre 1952 y 2007.
+      \par\vspace{1.2em}
+      \nota{Con un solo número, un gráfico estorba.}
+    \end{column}
+  \end{columns}
+  % NOTA: 50.8 → 76.2 = 25.4 años. Un gráfico de dos barras diría lo mismo, pero con más
+  % tinta y menos fuerza. Muy útil en correos y en la primera diapositiva de un reporte.
+\end{frame}
+
+\begin{frame}{Comparar grupos: barras}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[base, xbar, width=6.8cm, height=4.6cm, bar width=0.45cm,
+            symbolic y coords={África,Asia,América,Europa,Oceanía}, ytick=data,
+            xmin=0, xmax=95, axis y line*=left, hide x axis, enlarge y limits=0.15,
+            nodes near coords, nodes near coords style={font=\scriptsize, text=tinta,
+              /pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/fixed zerofill}]
+          \addplot[gris] coordinates {(80.7,Oceanía) (77.6,Europa) (73.6,América) (70.7,Asia) (54.8,África)};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{Esperanza de vida promedio, 2007 (años)}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item El ojo compara \alert{largos} muy bien
+        \item \textbf{Ordénalas} de mayor a menor
+        \item Horizontales si los nombres son largos
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Las barras parecen aburridas, y esa es su ventaja: todos saben leerlas. Excepción
+  % al orden: si los grupos tienen un orden natural (meses, rangos de edad), se respeta.
+  % Ojo: Oceanía son solo 2 países.
+\end{frame}
+
+\begin{frame}{Cambio en el tiempo: líneas}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.64\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[base, width=7.4cm, height=6cm, xmin=1952, xmax=2007, ymin=35, ymax=85,
+            xtick={1952,1967,1982,1997,2007}, ytick={40,50,60,70,80},
+            xticklabel style={/pgf/number format/1000 sep={}},
+            axis x line*=bottom, axis y line*=left, clip=false,
+            every axis plot/.append style={line width=1.2pt, mark=none}]
+          \addplot[grisuave!70] coordinates {(1952,69.2) (1957,70.3) (1962,71.1) (1967,71.3) (1972,71.9) (1977,72.8) (1982,74.2) (1987,75.3) (1992,76.9) (1997,78.2) (2002,79.8) (2007,80.7)};
+          \addplot[grisuave!70] coordinates {(1952,64.4) (1957,66.7) (1962,68.5) (1967,69.7) (1972,70.8) (1977,71.9) (1982,72.8) (1987,73.6) (1992,74.4) (1997,75.5) (2002,76.7) (2007,77.6)};
+          \addplot[grisuave!70] coordinates {(1952,53.3) (1957,56.0) (1962,58.4) (1967,60.4) (1972,62.4) (1977,64.4) (1982,66.2) (1987,68.1) (1992,69.6) (1997,71.2) (2002,72.4) (2007,73.6)};
+          \addplot[grisuave!70] coordinates {(1952,46.3) (1957,49.3) (1962,51.6) (1967,54.7) (1972,57.3) (1977,59.6) (1982,62.6) (1987,64.8) (1992,66.5) (1997,68.0) (2002,69.2) (2007,70.7)};
+          \addplot[uadydorado, line width=2pt] coordinates {(1952,39.1) (1957,41.3) (1962,43.3) (1967,45.3) (1972,47.5) (1977,49.6) (1982,51.6) (1987,53.3) (1992,53.6) (1997,53.6) (2002,53.3) (2007,54.8)};
+          \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,81.8) {Oceanía};
+          \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,77.6) {Europa};
+          \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,73.8) {América};
+          \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,70.0) {Asia};
+          \node[font=\tiny\bfseries, text=doradotexto, anchor=west] at (axis cs:2007,54.8) {África};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{Esperanza de vida promedio (años)}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item El tiempo va en el eje \alert{horizontal}
+        \item Nombre al final de cada línea, sin leyenda
+        \item Máximo 4 o 5 líneas
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Todos suben, pero África se detiene entre 1987 y 2002. No lo expliquemos hoy:
+  % es el gancho para la historia del sábado (fue la epidemia de VIH/sida en el sur de
+  % África). En líneas el eje no tiene que empezar en cero: lo que importa es la forma.
+\end{frame}
+
+\begin{frame}{Dos momentos: pendiente}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}\centering
+      \begin{tikzpicture}[y=0.115cm, x=1cm]
+        \node[font=\scriptsize\bfseries, text=grisuave] at (0,51) {1952};
+        \node[font=\scriptsize\bfseries, text=grisuave] at (3.6,51) {2007};
+        \foreach \n/\a/\b in {Oceanía/69.2/80.7, Europa/64.4/77.6, América/53.3/73.6, África/39.1/54.8}{
+          \draw[grisuave!70, line width=1.2pt] (0,\a-35) -- (3.6,\b-35);
+          \fill[grisuave!70] (0,\a-35) circle (2pt) (3.6,\b-35) circle (2pt);
+          \node[font=\tiny, text=grisuave, anchor=east] at (-0.1,\a-35) {\a};
+          \node[font=\tiny, text=grisuave, anchor=west] at (3.7,\b-35) {\n\ \b};
+        }
+        \draw[uadydorado, line width=2pt] (0,46.3-35) -- (3.6,70.7-35);
+        \fill[uadydorado] (0,46.3-35) circle (2.5pt) (3.6,70.7-35) circle (2.5pt);
+        \node[font=\tiny\bfseries, text=doradotexto, anchor=east] at (-0.1,46.3-35) {46.3};
+        \node[font=\tiny\bfseries, text=doradotexto, anchor=west] at (3.7,70.7-35) {Asia 70.7};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Una línea por grupo, de un momento a otro
+        \item La \alert{inclinación} dice cuánto cambió
+        \item Asia ganó 24 años, más que nadie
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: En inglés se llama slope graph. Es un gráfico de líneas con solo dos años: en
+  % Excel, filtrar Año a 1952 y 2007 y elegir líneas con marcadores. Muy útil para
+  % «antes y después» de un programa, de un cambio de precio, de una campaña.
+\end{frame}
+
+\begin{frame}{¿Se relacionan? Dispersión}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.62\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[base, width=7.2cm, height=5cm, xmin=0, xmax=50000, ymin=35, ymax=85,
+            xtick={0,10000,20000,30000,40000,50000}, ytick={40,50,60,70,80},
+            scaled x ticks=false, axis x line*=bottom, axis y line*=left,
+            xlabel={PIB per cápita (dólares)}, ylabel={Esperanza de vida (años)},
+            scatter/classes={0={mark=*, uadydorado, mark size=1.8pt},
+                             1={mark=*, grisuave!60, mark size=1.5pt},
+                             2={mark=*, grisuave!60, mark size=1.5pt},
+                             3={mark=*, grisuave!60, mark size=1.5pt},
+                             4={mark=*, grisuave!60, mark size=1.5pt}}]
+          \addplot[scatter, only marks, scatter src=explicit symbolic]
+            table[x=pib, y=ev, meta=cont] {figuras/dispersion-2007.dat};
+          \node[font=\tiny\bfseries, text=doradotexto, anchor=west] at (axis cs:15000,45) {África};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{Cada punto es un país, 2007}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Un punto por cada caso
+        \item Más ingreso, más años de vida\ldots{} \alert{hasta cierto punto}
+        \item Relación no es causa
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Pasando unos 15 mil dólares, la curva se aplana: más dinero ya no da muchos más
+  % años. Si alguien pregunta: con el eje horizontal en escala logarítmica (Formato del eje)
+  % la nube se vuelve casi una línea recta; no hace falta para hoy. En Excel: Insertar →
+  % Dispersión, desde la tabla (no desde una tabla dinámica), con el año filtrado a 2007.
+\end{frame}
+
+\begin{frame}{Muchos valores para consultar: tabla con color}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}\centering
+      \renewcommand{\arraystretch}{1.35}\small
+      \begin{tabular}{@{}l c c c@{}}
+        \toprule
+        \textbf{País} & \textbf{1952} & \textbf{1977} & \textbf{2007} \\
+        \midrule
+        Chile   & \cellcolor{uadyazul!28}54.7 & \cellcolor{uadyazul!45}67.1 & \cellcolor{uadyazul!61}\color{white}78.6 \\
+        Cuba    & \cellcolor{uadyazul!34}59.4 & \cellcolor{uadyazul!53}\color{white}72.6 & \cellcolor{uadyazul!61}\color{white}78.3 \\
+        México  & \cellcolor{uadyazul!22}50.8 & \cellcolor{uadyazul!42}65.0 & \cellcolor{uadyazul!58}\color{white}76.2 \\
+        Perú    & \cellcolor{uadyazul!12}43.9 & \cellcolor{uadyazul!33}58.4 & \cellcolor{uadyazul!51}\color{white}71.4 \\
+        Bolivia & \cellcolor{uadyazul!8}40.4  & \cellcolor{uadyazul!21}50.0 & \cellcolor{uadyazul!43}65.6 \\
+        Haití   & \cellcolor{uadyazul!4}37.6  & \cellcolor{uadyazul!21}49.9 & \cellcolor{uadyazul!36}60.9 \\
+        \bottomrule
+      \end{tabular}
+      \par\vspace{0.3em}\nota{Esperanza de vida (años)}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Cuando cada quien busca \alert{su} dato
+        \item El color guía la vista sin quitar el número
+        \item En Excel: \menu{Formato condicional → Escalas de color}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Una tabla se lee, no se ve: sirve en un reporte o un anexo, no en una
+  % presentación en vivo. Con formato condicional queda como un mapa de calor (heatmap).
+  % Haití en 2007 seguía por debajo de México en 1977.
+\end{frame}
+
+% =====================================================================
+\section{Gráficos que confunden}
+% =====================================================================
+
+\begin{frame}{¿Qué continente tiene más gente: África o América?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}\centering
+      \begin{tikzpicture}[scale=1.05]
+        \foreach \ini/\fin/\col/\n in {0/219.6/uadyazul!70/Asia, 219.6/273.2/uadydorado/África,
+            273.2/325.0/matcha/América, 325.0/358.6/beni!80/Europa, 358.6/360/grisuave/{}}{
+          \fill[\col, draw=papel, line width=1pt] (0,0) -- (\ini:1.6) arc (\ini:\fin:1.6) -- cycle;
+          \pgfmathsetmacro\medio{(\ini+\fin)/2}
+          \node[font=\scriptsize, text=tinta] at (\medio:2.05) {\n};
+        }
+      \end{tikzpicture}
+      \par\nota{Población, 2007}
+    \end{column}
+    \begin{column}{0.47\textwidth}\centering
+      \pause
+      \begin{tikzpicture}
+        \begin{axis}[base, xbar, width=5.2cm, height=4cm, bar width=0.38cm,
+            symbolic y coords={Oceanía,Europa,América,África,Asia}, ytick=data,
+            xmin=0, xmax=75, axis y line*=left, hide x axis, enlarge y limits=0.15,
+            nodes near coords={\pgfmathprintnumber[fixed,precision=1,fixed zerofill]{\pgfplotspointmeta}\,\%},
+            nodes near coords style={font=\scriptsize, text=tinta}]
+          \addplot[gris] coordinates {(61.0,Asia) (9.4,Europa) (14.4,América) (0.4,Oceanía)};
+          \addplot[resalta] coordinates {(14.9,África)};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{\% de la población, 2007}
+    \end{column}
+  \end{columns}
+  % NOTA: Preguntar antes de revelar: en el pastel, ¿África o América? Casi nadie lo puede
+  % decir: 14.9 % contra 14.4 %. El ojo compara mal ángulos y áreas; compara bien largos.
+  % Por eso evitamos pastel y dona. Si de verdad hay que mostrar partes de un total, barras
+  % (o barras apiladas al 100 %). Población 2007: Asia 3,812 millones, África 930,
+  % América 899, Europa 586, Oceanía 25.
+\end{frame}
+
+\begin{frame}{Las barras empiezan en cero}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}\centering
+      {\color{beni}\faTimesCircle}\hspace{0.4em}\textbf{Eje desde 73}\par\vspace{0.3em}
+      \begin{tikzpicture}
+        \begin{axis}[base, ybar, width=4.6cm, height=4.2cm, bar width=0.9cm,
+            symbolic x coords={América,Europa}, xtick=data, ymin=73, ymax=78,
+            ytick={73,74,...,78}, enlarge x limits=0.6, axis x line*=bottom, axis y line*=left]
+          \addplot[gris] coordinates {(América,73.6) (Europa,77.6)};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{Europa parece vivir 5 veces más}
+    \end{column}
+    \begin{column}{0.47\textwidth}\centering
+      {\color{matcha}\faCheckCircle}\hspace{0.4em}\textbf{Eje desde 0}\par\vspace{0.3em}
+      \begin{tikzpicture}
+        \begin{axis}[base, ybar, width=4.6cm, height=4.2cm, bar width=0.9cm,
+            symbolic x coords={América,Europa}, xtick=data, ymin=0, ymax=85,
+            ytick={0,20,40,60,80}, enlarge x limits=0.6, axis x line*=bottom, axis y line*=left]
+          \addplot[gris] coordinates {(América,73.6) (Europa,77.6)};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{La diferencia real: 4 años}
+    \end{column}
+  \end{columns}
+  % NOTA: Una barra se lee por su largo: si le cortas el pie, mientes sin querer. Excel a
+  % veces corta el eje solo cuando los valores son parecidos: revisarlo en Formato del eje
+  % → Mínimo = 0. En líneas no aplica: ahí importa la forma, no el largo.
+\end{frame}
+
+\begin{frame}{Tampoco ayudan}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{beni}\LARGE\faCube}\par\vspace{0.5em}
+      \textbf{3D}\par
+      \nota{Deforma los tamaños y no agrega información.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{beni}\LARGE\faBalanceScale}\par\vspace{0.5em}
+      \textbf{Dos ejes verticales}\par
+      \nota{Cada quien lee el eje que quiere. Mejor dos gráficos.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{beni}\LARGE\faPalette}\par\vspace{0.5em}
+      \textbf{Un color por barra}\par
+      \nota{Si todo resalta, nada resalta.}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\alert{¿Dudas? Usa barras.}\end{center}
+  % NOTA: Los tres los ofrece Excel con un clic, por eso aparecen tanto. El último lo
+  % retomamos en la siguiente sección.
+\end{frame}
+
+% =====================================================================
+\section{Quitar el ruido y dirigir la atención}
+% =====================================================================
+
+\begin{frame}{¿Cuántos 3 hay?}
+  \begin{center}
+    \renewcommand{\T}{3}
+    \cuadrodigitos
+  \end{center}
+  % NOTA: Dar 5 segundos y pedir la respuesta en el chat. Casi nadie la tiene.
+\end{frame}
+
+\begin{frame}{¿Y ahora?}
+  \begin{center}
+    \renewcommand{\T}{{\color{uadydorado}\bfseries 3}}
+    \cuadrodigitos
+  \end{center}
+  \vfill
+  \begin{center}\nota{Son 6. Con color se ven \alert{antes} de leer.}\end{center}
+  % NOTA: El ojo detecta el color, el tamaño y la posición antes de pensar: Knaflic los
+  % llama atributos preatentivos. No hace falta el nombre; sí la regla: el color sirve
+  % para decir «mira aquí», y solo funciona si lo demás no tiene color.
+\end{frame}
+
+\begin{frame}{La regla del color}
+  \ideacentral{Todo en gris.\\Un solo color para lo que quieres que vean.}
+  % NOTA: El gris no es aburrido: es lo que hace que el color funcione. Usar siempre el
+  % mismo color para lo mismo (si África es dorado, que sea dorado en todo el reporte).
+\end{frame}
+
+\begin{frame}{Cinco reglas para limpiar un gráfico}
+  \begin{enumerate}\setlength{\itemsep}{0.75em}
+    \item \textbf{Las barras empiezan en cero}
+    \item \textbf{Ordena} de mayor a menor (si no hay orden natural)
+    \item \textbf{Quita lo que no aporta}: bordes, cuadrícula, leyenda, decimales
+    \item \textbf{Gris para todo}, un color para lo importante
+    \item \textbf{Un título que diga el hallazgo}
+  \end{enumerate}
+  % NOTA: Para cada elemento, la pregunta es: «¿si lo quito, se pierde algo?». Si no, fuera.
+  % Las veremos en un mismo gráfico, paso a paso: el que da Excel por defecto.
+\end{frame}
+
+\begin{frame}{Así lo entrega Excel}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[cont, alfabetico, excel]
+      \addplot[azulexcel] coordinates {\datoscont};
+      \legend{Total}
+      \botonesexcel
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Tabla dinámica con Continente en Filas, Esperanza de vida en Valores (promedio) y
+  % Año = 2007 en Filtros; luego Insertar → Gráfico dinámico → Columnas. ¿Qué nos dice?
+  % Hay que buscarlo. Título «Total» y leyenda «Total»: no dicen nada.
+\end{frame}
+
+\begin{frame}{Paso 1: ordena}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[cont, ordenado, excel]
+      \addplot[azulexcel] coordinates {\datoscont};
+      \legend{Total}
+      \botonesexcel
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Ordenar la tabla dinámica: clic derecho → Ordenar → de mayor a menor. El gráfico
+  % sigue a la tabla. Ahora ya se ve quién está arriba y quién abajo.
+\end{frame}
+
+\begin{frame}{Paso 2: quita lo que no aporta}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[cont, ordenado, limpio]
+      \addplot[azulexcel] coordinates {\datoscont};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Fuera los botones, la leyenda (una sola serie no necesita leyenda), la cuadrícula
+  % y el eje vertical. En su lugar, el valor sobre cada barra con un decimal.
+\end{frame}
+
+\begin{frame}{Paso 3: gris para todo, un color para lo importante}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[cont, ordenado, limpio]
+      \addplot[gris] coordinates {\datoscontsinafrica};
+      \addplot[resalta] coordinates {(África,54.8)};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: ¿Qué queremos que vean? La brecha de África. Si quisiéramos contar otra cosa
+  % (Oceanía arriba), resaltaríamos otra barra: el color depende del mensaje.
+\end{frame}
+
+\begin{frame}{Paso 4: un título que diga el hallazgo}
+  % (el \vspace evita que beamer tome la primera línea como subtítulo del frame)
+  \vspace*{0pt}{\large\color{tinta}\textbf{En África se vive 23 años menos que en Europa}}\par
+  \nota{Esperanza de vida promedio por continente, 2007 (años)}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[cont, ordenado, limpio, height=4.8cm]
+      \addplot[gris] coordinates {\datoscontsinafrica};
+      \addplot[resalta] coordinates {(África,54.8)};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Es lo mismo que el hallazgo de la sesión 7: grupo, número y comparación
+  % (77.6 − 54.8 = 22.8). Lo que antes era «Total» ahora es la conclusión. Abajo, en gris,
+  % qué se está midiendo. Esta regla es el puente con la sesión 9.
+\end{frame}
+
+\begin{frame}{Antes y después}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[cont, alfabetico, excel, width=6cm, height=4.4cm, bar width=0.45cm,
+            tick label style={font=\tiny}]
+          \addplot[azulexcel] coordinates {\datoscont};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\footnotesize\color{tinta}\textbf{En África se vive 23 años menos que en Europa}}\par
+      \begin{tikzpicture}
+        \begin{axis}[cont, ordenado, limpio, width=6.6cm, height=4.2cm, bar width=0.45cm,
+            tick label style={font=\tiny}]
+          \addplot[gris] coordinates {\datoscontsinafrica};
+          \addplot[resalta] coordinates {(África,54.8)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  % NOTA: Mismos datos, mismo tipo de gráfico. Lo único que cambió es lo que quitamos y lo
+  % que resaltamos. Es justo el «antes y después» de la actividad para el portafolio.
+\end{frame}
+
+\begin{frame}{En Excel: del dato al gráfico}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Tabla dinámica: \texttt{Continente} en Filas, \texttt{Esperanza de vida} en Valores (promedio), \texttt{Año} en Filtros (2007)
+    \item Ordena de mayor a menor
+    \item Clic en la tabla → \menu{Insertar → Gráfico dinámico → Columna agrupada}
+  \end{enumerate}
+  % NOTA: Lo mismo de la sesión 7, con datos nuevos. Disminuir decimales a uno en la tabla.
+  % Si alguien prefiere barras horizontales: Barra agrupada (y ordenar al revés, porque
+  % Excel pone la primera fila abajo).
+\end{frame}
+
+\begin{frame}{En Excel: limpiarlo}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Quitar}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Botones: clic derecho → \textbf{Ocultar todos los botones}
+        \item Leyenda, cuadrícula y eje: clic y \textbf{Supr}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Agregar}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Botón \textbf{+} → Etiquetas de datos
+        \item Color: clic en las barras → gris; clic otra vez en una → dorado
+        \item Clic en el título y escribe el hallazgo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Para una sola barra: un clic selecciona todas, un segundo clic solo esa. Luego
+  % Formato → Relleno de forma. El texto completo del menú es «Ocultar todos los botones de
+  % campo en el gráfico». Hacerlo en vivo; son 2 minutos.
+\end{frame}
+
+\begin{frame}{Otra pregunta, otro gráfico}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faChartLine}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item «¿Cómo cambió en el tiempo?» → \textbf{líneas}
+        \item Quita \texttt{Año} de Filtros y ponlo en \textbf{Filas}; \texttt{Continente}, en \textbf{Columnas}
+        \item Clic derecho en el gráfico → \textbf{Cambiar tipo de gráfico → Línea}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Así se obtiene el gráfico de líneas de la sección 2. Aplicar las mismas reglas:
+  % todo gris, África dorado. Para etiquetar directo: clic en el último punto de una línea
+  % → Agregar etiqueta de datos → Formato → Nombre de la serie; luego borrar la leyenda.
+  % Si no da tiempo, basta con cambiar colores.
+\end{frame}
+
+\begin{frame}{Un gráfico claro todavía no es una historia}
+  \ideacentral{Ya sabemos qué gráfico usar y cómo limpiarlo.\\[0.3em]
+    {\normalsize\color{grisuave}Falta decidir para quién es, qué queremos que haga\\y en qué orden se lo contamos.}}
+  % NOTA: Puente a la sesión 9. Dejar la pregunta abierta: ¿por qué África se detiene
+  % entre 1987 y 2002? Con esa pregunta empezamos el sábado.
+\end{frame}
+
+\begin{frame}{Tu chuleta del analista}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.08}\small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{Usas\ldots} \\
+    \midrule
+    \color{grisuave}¿Mis datos están listos? & \color{grisuave}Las tres reglas de los datos ordenados \\
+    \color{grisuave}¿Cuántos o cuánto por grupo? & \color{grisuave}\texttt{CONTAR}, \texttt{SUMAR}, \texttt{PROMEDIO.SI.CONJUNTO} \\
+    \color{grisuave}¿Cómo se ve todo por grupo, de un vistazo? & \color{grisuave}Tabla dinámica \\
+    \midrule
+    ¿Uno o dos números importantes? & El número, grande \\
+    ¿Cómo se comparan los grupos? & Barras ordenadas, desde cero \\
+    ¿Cómo cambia en el tiempo? & Líneas \\
+    ¿Se relacionan dos variables? & Dispersión \\
+    ¿Qué quiero que vean? & Todo gris, un color, y el hallazgo en el título \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: En gris, lo de las sesiones 5 a 7 (resumido); en negro, lo de hoy.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item La pregunta elige el gráfico: barras para comparar, líneas para el tiempo, dispersión para relaciones.
+    \item Evita lo que confunde: pastel, 3D, dos ejes y barras que no empiezan en cero.
+    \item Limpia y resalta: quita lo que no aporta, todo en gris, un color y el hallazgo en el título.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/08-visualizacion.md}
+    \item \textbf{2 o 3 gráficos} de tu proyecto, cada uno con la pregunta que responde
+    \item Elige el tipo con la chuleta: número, barras, líneas o dispersión
+    \item Cada gráfico con \textbf{un título que diga el hallazgo}
+    \item \textbf{Un antes y después}: el gráfico que da Excel y tu versión limpia
+  \end{portafolio}
+  % NOTA: Pueden partir de las tablas dinámicas de la actividad 07. El «antes» puede ser
+  % el gráfico por defecto de Excel: no hace falta buscar un gráfico malo. Capturas en img/
+  % y el .xlsx en archivos/.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Knaflic, \emph{Storytelling with Data}}
+    \lectura{Wilke, \emph{Fundamentals of Data Visualization}}
+    \lectura{Rosling, \emph{Factfulness}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

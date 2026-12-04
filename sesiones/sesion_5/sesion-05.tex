@@ -1,0 +1,815 @@
+% =====================================================================
+%  Sesión 5 · Excel I: datos ordenados
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, sábado 9:00-11:00):
+%   0:00-0:10  De las preguntas a los datos (incluye contestar el formulario)
+%   0:10-0:35  Datos ordenados
+%   0:35-0:50  Errores comunes
+%   0:50-1:00  ¿Cuándo usar Excel?
+%   1:00-1:35  Manos a la obra (ellos siguen en su computadora)
+%   1:35-1:45  Cierre
+%   1:45-2:00  Cuestionario en Moodle
+% NOTA: Archivos de apoyo en esta carpeta: formulario-grupo.md (las preguntas del
+% formulario) y datos/formulario-respaldo.csv (30 respuestas ficticias por si el
+% formulario falla). Comparte el respaldo en el chat para quien quiera seguir la demo
+% con los mismos datos que tú.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usetikzlibrary{matrix,fit}
+
+\title{Excel I: datos ordenados}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 5}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{21 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center},
+  % Hoja de cálculo
+  hoja/.style={matrix of nodes, nodes in empty cells, ampersand replacement=\&,
+    row sep=-\pgflinewidth, column sep=-\pgflinewidth,
+    nodes={draw=lineagris, fill=white, minimum height=0.56cm, font=\scriptsize,
+           text depth=0.15ex, inner sep=2pt, anchor=center}},
+  enc/.style={fill=azulclaro, font=\scriptsize\bfseries, text=uadyazul},
+  gris/.style={fill=lineagris!40, text=grisuave, font=\tiny},
+  marca/.style={circle, fill=beni, text=white, font=\scriptsize\bfseries,
+                inner sep=0pt, minimum size=0.42cm}}
+
+% La ruta del analista: \ruta{primer paso resaltado}{último paso resaltado}
+\newcommand{\ruta}[2]{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave},
+  hoy/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \pgfmathtruncatemacro\dentro{(\i>=#1)*(\i<=#2)}
+    \ifnum\dentro=1
+      \node[paso,hoy] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \else
+      \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \fi
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=lineagris, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \path (p#1.north) -- (p#2.north) node[midway, above=3pt, font=\scriptsize\bfseries,
+        text=doradotexto] {Hoy};
+\end{tikzpicture}
+\end{center}}
+
+% Expectativa, datos y comparar (el epiciclo de la sesión 3)
+\newcommand{\epiciclo}[3]{%
+\begin{center}
+\begin{tikzpicture}[e/.style={caja, text width=3.3cm, minimum height=1.9cm}]
+  \node[e] (a) at (0,0)   {{\color{uadyazul}\Large\faLightbulb[regular]}\\[3pt]\textbf{Expectativa}\\{\scriptsize #1}};
+  \node[e] (b) at (4.4,0) {{\color{uadyazul}\Large\faTable}\\[3pt]\textbf{Datos}\\{\scriptsize #2}};
+  \node[e, fill=doradoclaro] (c) at (8.8,0) {{\color{doradotexto}\Large\faBalanceScale}\\[3pt]\textbf{Comparar}\\{\scriptsize #3}};
+  \draw[flecha] (a) -- (b);
+  \draw[flecha] (b) -- (c);
+\end{tikzpicture}
+\end{center}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{5}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Dejar una tabla de datos lista para responder preguntas: ordenada, limpia y convertida en tabla de Excel.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{De las preguntas a los datos}
+% =====================================================================
+
+\begin{frame}{Un cambio de etapa}
+  \ideacentral{Hasta hoy hicimos preguntas.\\Desde hoy empezamos a responderlas.}
+  % NOTA: Recordar el caso del café de la sesión 2: dijimos que había que «quitar errores,
+  % agrupar cafés por tienda y horario, y unir la zona». En estas tres sesiones de Excel
+  % hacemos justo eso. Excel no es un tema aparte: es donde se hace lo que dibujamos.
+\end{frame}
+
+\begin{frame}{La ruta del analista}
+  \ruta{2}{3}
+  \vspace{0.2em}
+  \begin{center}\nota{Las sesiones 5, 6 y 7 son las fases de comprensión y preparación de datos de CRISP-DM.}\end{center}
+  % NOTA: Esta misma diapositiva aparece al inicio de las sesiones 6 y 7, con otro paso
+  % resaltado. Es el mapa para que no sientan que acumulan comandos sueltos.
+  % Hoy: revisar si los datos sirven y ordenarlos. Calcular y explorar vienen después.
+\end{frame}
+
+\begin{frame}{La parte que nadie presume}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadydorado}\fontsize{44}{48}\selectfont\faBroom}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item La mayor parte del tiempo de un análisis se va en \alert{preparar los datos}
+        \item Si la tabla está mal armada, cualquier cálculo encima también lo estará
+        \item Una tabla bien ordenada hace fácil todo lo que sigue
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Se suele citar que es «el 80 % del tiempo». No hay un estudio sólido detrás de la
+  % cifra exacta, por eso no la ponemos, pero cualquier analista confirma la idea.
+\end{frame}
+
+\begin{frame}{Antes de empezar}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{44}{48}\selectfont\faClipboardList}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      {\Large\color{uadyazul}Contesta el formulario del grupo}\par\vspace{0.8em}
+      \begin{itemize}\setlength{\itemsep}{0.5em}
+        \item El enlace está en el chat
+        \item Es anónimo: seis preguntas, unos 3 minutos
+        \item Con sus respuestas vamos a trabajar hoy
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Dar 3 minutos y seguir con la teoría aunque no todos terminen. Descargar las
+  % respuestas como .xlsx antes de la sección «Manos a la obra» (las instrucciones están en
+  % formulario-grupo.md). Plan B: datos/formulario-respaldo.csv.
+  % Es anónimo a propósito: no pedimos nombre ni correo. Buen momento para mencionar que
+  % la privacidad se cuida desde el diseño (lo retomamos en la sesión 12).
+\end{frame}
+
+% =====================================================================
+\section{Datos ordenados}
+% =====================================================================
+
+\begin{frame}{La misma información, dos tablas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}\centering
+      {\color{beni}\faTimesCircle}\hspace{0.3em}\textbf{Tabla A}\par\vspace{0.6em}
+      \small
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        \textbf{Tienda} & \textbf{Sep} & \textbf{Oct} & \textbf{Nov} \\
+        \midrule
+        T-014 & 820 & 910 & 875 \\
+        T-087 & 640 & 600 & 715 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}\centering
+      {\color{matcha}\faCheckCircle}\hspace{0.3em}\textbf{Tabla B}\par\vspace{0.6em}
+      \small
+      \begin{tabular}{@{}llr@{}}
+        \toprule
+        \textbf{Tienda} & \textbf{Mes} & \textbf{Cafés} \\
+        \midrule
+        T-014 & Sep & 820 \\
+        T-014 & Oct & 910 \\
+        T-014 & Nov & 875 \\
+        T-087 & Sep & 640 \\
+        \multicolumn{3}{c}{\nota{\ldots}} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{¿Dónde está la variable «mes» en la tabla A?}\end{center}
+  % NOTA: Preguntar en el chat cuál prefieren. Casi todos eligen la A porque se lee mejor.
+  % Y es cierto: la A es buena para leer; la B es buena para analizar. En la A, «mes» no
+  % es una columna: está escondida en los encabezados. Si mañana llega diciembre, en la A
+  % hay que agregar una columna; en la B solo se agregan filas.
+\end{frame}
+
+\begin{frame}{Tres palabras para hablar de datos}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item {\color{uadyazul}\faColumns}\hspace{0.5em}\textbf{Variable:} una característica que medimos \nota{(tienda, mes, cafés)}
+    \item {\color{uadyazul}\faGripLines}\hspace{0.5em}\textbf{Observación:} una unidad que medimos \nota{(una tienda en un mes)}
+    \item {\color{uadyazul}\faSquare[regular]}\hspace{0.5em}\textbf{Valor:} lo que vale una variable en una observación \nota{(875)}
+  \end{itemize}
+  % NOTA: Son las mismas «variables» que pusieron en su ficha del proyecto (actividad 03).
+  % Preguntar: en el formulario que acaban de contestar, ¿qué es una observación?
+  % Respuesta: una persona del grupo.
+\end{frame}
+
+\begin{frame}{Las tres reglas de los datos ordenados}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{1.1em}
+        \item Cada \alert{variable} en su columna
+        \item Cada \alert{observación} en su fila
+        \item Cada \alert{valor} en su celda
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.46\textwidth}\centering
+      \begin{tikzpicture}[c/.style={draw=lineagris, fill=white, minimum width=0.85cm, minimum height=0.5cm}]
+        \foreach \x in {0,1,2}\foreach \y in {0,1,2,3}
+          \node[c] at (\x*0.85,-\y*0.5) {};
+        \fill[uadydorado, opacity=0.35, rounded corners=2pt] (-0.38,0.22) rectangle (0.38,-1.72);
+        \fill[uadyazul, opacity=0.25, rounded corners=2pt] (-0.42,-0.78) rectangle (2.12,-1.22);
+        \draw[uadyazul, line width=1.6pt, rounded corners=2pt] (1.3,-1.28) rectangle (2.1,-1.72);
+        \node[etiqueta, anchor=north] at (0,-1.85) {variable};
+        \node[etiqueta, anchor=west] at (2.25,-1) {observación};
+        \node[etiqueta, anchor=west] at (2.25,-1.5) {valor};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vfill
+  \nota{\termino{Datos ordenados}{tidy data}: la idea es de Hadley Wickham (2014).}
+  % NOTA: Wickham da la tercera regla como «cada tipo de unidad observacional forma una
+  % tabla». Usamos la versión simplificada de su libro R for Data Science, «cada valor en
+  % su celda», que es la que más errores evita en Excel.
+\end{frame}
+
+\begin{frame}{Ordenado para analizar, bonito para presentar}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\color{uadyazul}\faTable\hspace{0.4em}\textbf{Tabla de datos}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Para la computadora
+        \item Larga, sin adornos
+        \item Una sola fila de encabezados
+        \item Es la base de todo el análisis
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\color{doradotexto}\faFile*[regular]\hspace{0.4em}\textbf{Tabla de reporte}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Para una persona
+        \item Ancha, con totales y colores
+        \item Celdas combinadas, títulos
+        \item Es un \alert{resultado} del análisis
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Los problemas empiezan cuando usamos un reporte como si fuera la base.}\end{center}
+  % NOTA: Las dos son válidas, pero no se mezclan. El reporte se construye a partir de la
+  % tabla de datos (con fórmulas en la sesión 6 y tablas dinámicas en la sesión 7).
+\end{frame}
+
+\begin{frame}{¿Está ordenada?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      \textbf{1}\par\vspace{0.4em}\scriptsize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Folio} & \textbf{Persona} \\
+        \midrule
+        001 & Ana, 34 años \\
+        002 & Luis, 41 años \\
+        \bottomrule
+      \end{tabular}\par\vspace{0.8em}
+      \onslide<2->{{\color{beni}\faTimesCircle}\ \small dos valores en una celda}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \textbf{2}\par\vspace{0.4em}\scriptsize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        \textbf{Municipio} & \textbf{Hombres} & \textbf{Mujeres} \\
+        \midrule
+        Mérida & 120 & 135 \\
+        Umán & 40 & 38 \\
+        \bottomrule
+      \end{tabular}\par\vspace{0.8em}
+      \onslide<2->{{\color{beni}\faTimesCircle}\ \small «sexo» escondida en los encabezados}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \textbf{3}\par\vspace{0.4em}\scriptsize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Folio} & \textbf{Área} & \textbf{Tazas} \\
+        \midrule
+        001 & Salud & 2 \\
+        002 & Gobierno & 0 \\
+        \bottomrule
+      \end{tabular}\par\vspace{0.8em}
+      \onslide<2->{{\color{matcha}\faCheckCircle}\ \small ordenada}
+    \end{column}
+  \end{columns}
+  % NOTA: Pedir que voten en el chat (1, 2 o 3) antes de revelar. Arreglos:
+  % 1 se separa en «Nombre» y «Edad»; 2 se vuelve Municipio | Sexo | Personas.
+\end{frame}
+
+% =====================================================================
+\section{Errores comunes}
+% =====================================================================
+
+\begin{frame}{Encuentra los errores}
+  \begin{center}
+  \begin{tikzpicture}
+    \matrix (m) [hoja,
+      column 1/.style={nodes={gris, minimum width=0.5cm}},
+      column 2/.style={nodes={text width=1.6cm}},
+      column 3/.style={nodes={text width=1.8cm}},
+      column 4/.style={nodes={text width=1.6cm}},
+      column 5/.style={nodes={text width=1.6cm, align=right}},
+      row 1/.style={nodes={gris}}] {
+       \& A \& B \& C \& D \\
+      1 \& \& \& \& \\
+      2 \& \& \& \& \\
+      3 \& |[enc]| Tienda \& |[enc]| Fecha \& |[enc]| Zona \& |[enc]| Importe \\
+      4 \& T-014 \& 03/11/2026 \& Oficinas \& \$1,250 \\
+      5 \& t-14 \& 3 nov \& oficinas \& 980 \\
+      6 \& |[fill=doradoclaro]| T-087 \& |[fill=doradoclaro]| 03/11/2026 \& |[fill=doradoclaro]| Centro \& |[fill=doradoclaro]| 1200 pesos \\
+      7 \& \textbf{Total} \& \& \& \textbf{3,430} \\
+    };
+    \node[draw=lineagris, fill=white, font=\scriptsize\bfseries, text=uadyazul, inner sep=0pt,
+          fit=(m-2-2)(m-2-5)] {Ventas de café \textperiodcentered{} noviembre};
+    \onslide<2->{
+      \node[marca] at ($(m-2-5.east)+(0.35,0)$) {1};
+      \node[marca] at ($(m-6-2.east)+(-0.3,0)$) {2};
+      \node[marca] at ($(m-6-3.east)+(-0.3,0)$) {3};
+      \node[marca] at ($(m-5-5.east)+(0.35,0)$) {4};
+      \node[marca] at ($(m-7-5.east)+(0.35,0)$) {5};
+      \node[marca] at ($(m-8-5.east)+(0.35,0)$) {6};
+    }
+  \end{tikzpicture}
+  \end{center}
+  \nota{Escribe en el chat cuántos encuentras. Hay seis.}
+  % NOTA: Dar un minuto. Los seis: 1) título combinado y fila vacía arriba de los datos;
+  % 2) la misma tienda y la misma zona escritas distinto (t-14, oficinas); 3) fechas en dos
+  % formatos; 4) números con símbolos o texto ($, pesos); 5) el color amarillo significa
+  % algo («revisar») pero la computadora no lo lee; 6) la fila de total dentro de los datos.
+\end{frame}
+
+\begin{frame}{La misma hoja, ordenada}
+  \begin{center}
+  \begin{tikzpicture}
+    \matrix (m) [hoja,
+      column 1/.style={nodes={gris, minimum width=0.5cm}},
+      column 2/.style={nodes={text width=1.4cm}},
+      column 3/.style={nodes={text width=1.6cm}},
+      column 4/.style={nodes={text width=1.4cm}},
+      column 5/.style={nodes={text width=1.3cm, align=right}},
+      column 6/.style={nodes={text width=1.3cm}},
+      row 1/.style={nodes={gris}}] {
+       \& A \& B \& C \& D \& E \\
+      1 \& |[enc]| Tienda \& |[enc]| Fecha \& |[enc]| Zona \& |[enc]| Importe \& |[enc]| Revisar \\
+      2 \& T-014 \& 03/11/2026 \& Oficinas \& 1250 \& No \\
+      3 \& T-014 \& 03/11/2026 \& Oficinas \& 980 \& No \\
+      4 \& T-087 \& 03/11/2026 \& Centro \& 1200 \& Sí \\
+    };
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item Los datos empiezan en A1, con una sola fila de encabezados
+    \item El color se volvió una columna; el total se \alert{calcula}, no se escribe
+  \end{itemize}
+  % NOTA: El título no se pierde: va en el nombre de la hoja o del archivo.
+  % La unidad (pesos) va en el encabezado si hace falta: «Importe (MXN)».
+\end{frame}
+
+\begin{frame}{Tres familias de errores}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      {\color{uadyazul}\Large\faThLarge}\par\vspace{0.3em}
+      \textbf{De estructura}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.3em}\small
+        \item Celdas combinadas
+        \item Títulos y filas vacías
+        \item Totales entre los datos
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      {\color{uadyazul}\Large\faKeyboard[regular]}\par\vspace{0.3em}
+      \textbf{De escritura}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.3em}\small
+        \item Mismo valor escrito distinto
+        \item Números con texto
+        \item Fechas en varios formatos
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      {\color{uadyazul}\Large\faEyeSlash}\par\vspace{0.3em}
+      \textbf{De significado}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.3em}\small
+        \item Colores que significan algo
+        \item Varios valores en una celda
+        \item Vacíos ambiguos: ¿cero o no se sabe?
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Para Excel, «Mérida» y «merida» son dos municipios distintos, y «5 años» no es
+  % un número: no se puede promediar. El vacío es el más traicionero: una celda vacía en
+  % «tazas de café» ¿es 0 o la persona no contestó? Hay que decidirlo y anotarlo.
+\end{frame}
+
+\begin{frame}{Cuatro hábitos que evitan casi todo}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item {\color{uadyazul}\faCopy[regular]}\hspace{0.5em}Guarda el original intacto y trabaja en una copia
+    \item {\color{uadyazul}\faEquals}\hspace{0.5em}Escribe siempre igual lo mismo
+    \item {\color{uadyazul}\faSquare[regular]}\hspace{0.5em}Una sola cosa por celda
+    \item {\color{uadyazul}\faPalette}\hspace{0.5em}El formato no es dato: si importa, va en una columna
+  \end{enumerate}
+  % NOTA: Basado en Broman y Woo, «Data Organization in Spreadsheets» (2018), un artículo
+  % corto y muy práctico. Está en la lista de lecturas.
+\end{frame}
+
+% =====================================================================
+\section{¿Cuándo usar Excel?}
+% =====================================================================
+
+\begin{frame}{Excel: cuándo sí y cuándo no}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\color{matcha}\faCheckCircle\hspace{0.4em}\textbf{Excel brilla}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Explorar rápido un archivo nuevo
+        \item Tablas de cientos o miles de filas
+        \item Compartir con personas no técnicas
+        \item Probar una idea antes de automatizarla
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\color{beni}\faExclamationCircle\hspace{0.4em}\textbf{Mejor otra herramienta}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Millones de filas
+        \item Un proceso que se repite cada semana
+        \item Muchos archivos que hay que unir
+        \item Alguien debe repetir tus pasos exactos
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \nota{Una hoja de Excel tiene un límite de 1\,048\,576 filas.}
+  % NOTA: Lo de la derecha es lo que resuelven Python (módulo 2) y las bases de datos.
+  % No es que Excel sea malo: es la herramienta correcta para una parte del trabajo.
+\end{frame}
+
+\begin{frame}{Cuando nadie revisa la estructura}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\color{uadyazul}\Large\faVirus}\par\vspace{0.3em}
+      \textbf{Reino Unido, 2020}\par\vspace{0.4em}
+      \small Casi 16\,000 casos de COVID-19 no se reportaron a tiempo: se usó un formato antiguo de Excel que solo admite 65\,536 filas.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\color{uadyazul}\Large\faDna}\par\vspace{0.3em}
+      \textbf{Genética, 2020}\par\vspace{0.4em}
+      \small Se cambió el nombre oficial de varios genes, como SEPT2 o MARCH1, porque Excel los convertía en fechas.
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{El problema no fue Excel: fue no conocer cómo guarda los datos.}\end{center}
+  % NOTA: Reino Unido: Public Health England, octubre de 2020. Los resultados de laboratorio
+  % llegaban en CSV y se juntaban en un archivo .xls (formato anterior a 2007); las filas
+  % que pasaban del límite se perdían sin aviso.
+  % Genes: el comité HGNC los renombró (SEPT2 → SEPTIN2, MARCH1 → MARCHF1). Un estudio de
+  % 2016 encontró el error en cerca de una de cada cinco publicaciones con listas de genes.
+\end{frame}
+
+\begin{frame}{Las reglas viajan contigo}
+  \ideacentral{Las herramientas cambian; las reglas no.\\Una tabla ordenada sirve igual en Excel,\\Power BI o Python.}
+  % NOTA: En la sesión 10 cargarán esta misma tabla en Power BI y en la sesión 14 verán el
+  % mismo análisis en Python. Si la tabla está ordenada, el paso es directo.
+\end{frame}
+
+% =====================================================================
+\section{Manos a la obra: del formulario a una tabla}
+% =====================================================================
+
+\begin{frame}{Lo que vamos a hacer juntos}
+  \begin{center}
+  \begin{tikzpicture}[paso/.style={caja, text width=2.1cm, minimum height=2.3cm}]
+    \node[paso] (a) at (0,0)    {{\color{doradotexto}\bfseries 1}\\[3pt]{\color{uadyazul}\Large\faCopy[regular]}\\[3pt]Guardar el original};
+    \node[paso] (b) at (2.85,0) {{\color{doradotexto}\bfseries 2}\\[3pt]{\color{uadyazul}\Large\faSearch}\\[3pt]Revisar};
+    \node[paso] (c) at (5.7,0)  {{\color{doradotexto}\bfseries 3}\\[3pt]{\color{uadyazul}\Large\faBroom}\\[3pt]Limpiar};
+    \node[paso] (d) at (8.55,0) {{\color{doradotexto}\bfseries 4}\\[3pt]{\color{uadyazul}\Large\faTable}\\[3pt]Convertir en tabla};
+    \node[paso, fill=doradoclaro] (e) at (11.4,0) {{\color{doradotexto}\bfseries 5}\\[3pt]{\color{doradotexto}\Large\faQuestionCircle}\\[3pt]Primeras respuestas};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+    \draw[flecha] (c) -- (d);
+    \draw[flecha] (d) -- (e);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}\nota{Yo lo hago en pantalla; tú lo sigues en tu computadora con el mismo archivo.}\end{center}
+  % NOTA: Compartir en el chat el archivo de respuestas (o el respaldo .csv). Quien se
+  % atrase, que solo observe: al final todos deben llegar al mismo resultado de la diapositiva
+  % «Ahora tú». No hay que entregar nada en clase.
+\end{frame}
+
+\begin{frame}{Paso 1 \textperiodcentered{} Guarda el original}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item Abre el archivo de respuestas
+    \item Clic derecho en la pestaña de la hoja y luego \textbf{Mover o copiar}
+    \item Marca \textbf{Crear una copia} y acepta
+    \item Nombra las hojas \texttt{original} y \texttt{limpia}
+  \end{enumerate}
+  \vfill
+  \nota{Desde aquí solo trabajamos en \texttt{limpia}. Si algo sale mal, el original sigue ahí.}
+  % NOTA: Es el mismo principio de Git de la sesión 4: nunca perder la versión de partida.
+  % Si usan el .csv, primero «Guardar como» → Libro de Excel (.xlsx) para poder tener
+  % varias hojas.
+\end{frame}
+
+\begin{frame}{Paso 2 \textperiodcentered{} Revisa antes de tocar}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item {\color{uadyazul}\faGripLines}\hspace{0.5em}¿Qué es una fila? \nota{(una persona del grupo)}
+    \item {\color{uadyazul}\faRulerHorizontal}\hspace{0.5em}¿Cuántas filas y columnas hay?
+    \item {\color{uadyazul}\faFont}\hspace{0.5em}¿Qué tipo de dato es cada columna? \nota{(texto, número, fecha, categoría)}
+    \item {\color{uadyazul}\faListOl}\hspace{0.5em}¿Se cumplen las tres reglas?
+  \end{itemize}
+  % NOTA: Para contar filas: seleccionar una columna completa y ver el «Recuento» en la barra
+  % de estado (abajo a la derecha). Ojo: cuenta también el encabezado.
+  % Encabezados largos («¿Cuántas tazas de café tomas al día?»): renombrarlos a algo corto
+  % (Municipio, Experiencia, Área, Herramienta, Dominio, Tazas). Ya es limpiar.
+\end{frame}
+
+\begin{frame}{El filtro como lupa}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.44\textwidth}\centering
+      \begin{tikzpicture}
+        \node[draw=lineagris, fill=white, rounded corners=3pt, text width=4.2cm, inner sep=8pt,
+              align=left, font=\small] {%
+          {\color{uadyazul}\faFilter}\ \textbf{Municipio}\\[0.3em]
+          {\color{lineagris}\rule{4.2cm}{0.5pt}}\\[0.1em]
+          \faCheckSquare[regular]\ {\color{beni}Kanasin}\\
+          \faCheckSquare[regular]\ Kanasín\\
+          \faCheckSquare[regular]\ {\color{beni}MERIDA}\\
+          \faCheckSquare[regular]\ Mérida\\
+          \faCheckSquare[regular]\ {\color{beni}Mérida, Yuc.}\\
+          \faCheckSquare[regular]\ {\color{beni}merida}\\
+          \faCheckSquare[regular]\ Progreso};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.6em}
+        \item Clic en cualquier celda de los datos
+        \item \textbf{Datos} y luego \textbf{Filtro}
+        \item Abre la flecha de una columna
+      \end{enumerate}
+      \vspace{0.6em}
+      \nota{La lista muestra cada valor distinto una sola vez: ahí saltan los errores de escritura.}
+    \end{column}
+  \end{columns}
+  % NOTA: Es el truco más útil de la sesión. Revisar así las columnas Municipio, Experiencia
+  % y Tazas. En Experiencia aparecerán «5», «5 años», «cinco»; en Tazas, algún «2 o 3» o
+  % una celda vacía. El filtro todavía no arregla nada: solo nos dice qué arreglar.
+\end{frame}
+
+\begin{frame}{Paso 3 \textperiodcentered{} Limpia con Buscar y reemplazar}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.6em}
+        \item Selecciona la columna
+        \item \textbf{Inicio}, \textbf{Buscar y seleccionar}, \textbf{Reemplazar}
+        \item Escribe qué buscar y por qué reemplazarlo
+        \item \textbf{Reemplazar todos}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Buscar} & \textbf{Reemplazar por} \\
+        \midrule
+        \texttt{merida} & \texttt{Mérida} \\
+        \texttt{Mérida, Yuc.} & \texttt{Mérida} \\
+        \texttt{Kanasin} & \texttt{Kanasín} \\
+        \texttt{\ años} & \nota{(nada)} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vfill
+  \nota{En \textbf{Opciones}, marca \textbf{Coincidir con el contenido de toda la celda}.}
+  % NOTA: Atajo: Ctrl+L en Excel en español (Ctrl+H en inglés).
+  % Sin «toda la celda», reemplazar «merida» también tocaría «Mérida, Yuc.» a medias.
+  % Las mayúsculas: Buscar y reemplazar no distingue «MERIDA» de «merida» salvo que se
+  % marque «Coincidir mayúsculas y minúsculas», así que un solo reemplazo arregla ambas.
+  % Lo que no se arregla con reemplazar («cinco», «2 o 3») se corrige a mano: son pocos.
+  % Decidir y decir en voz alta qué hacemos con las celdas vacías (las dejamos vacías).
+\end{frame}
+
+\begin{frame}{¿Ya quedó?}
+  \ideacentral{Vuelve a abrir el filtro.\\Si cada municipio aparece una sola vez, quedó.}
+  % NOTA: Revisar es parte de limpiar: el mismo filtro sirve para comprobar. También verificar
+  % que Experiencia y Tazas ya se alineen a la derecha: así Excel indica que son números.
+\end{frame}
+
+\begin{frame}{Paso 4 \textperiodcentered{} Convierte el rango en tabla}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.6em}
+        \item Clic en cualquier celda de los datos
+        \item \textbf{Insertar} y luego \textbf{Tabla}
+        \item Marca \textbf{La tabla tiene encabezados}
+        \item En \textbf{Diseño de tabla}, ponle nombre: \texttt{tFormulario}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=1.3cm}},
+          column 2/.style={nodes={text width=1.3cm}},
+          column 3/.style={nodes={text width=0.9cm, align=right}}] {
+          |[enc, fill=uadyazul, text=white]| Municipio \& |[enc, fill=uadyazul, text=white]| Área \& |[enc, fill=uadyazul, text=white]| Tazas \\
+          Mérida \& Salud \& 2 \\
+          |[fill=azulclaro]| Umán \& |[fill=azulclaro]| Gobierno \& |[fill=azulclaro]| 0 \\
+          Progreso \& Educación \& 3 \\
+          |[fill=azulclaro]| Mérida \& |[fill=azulclaro]| Comercio \& |[fill=azulclaro]| 1 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  % NOTA: Si el filtro del paso 2 sigue activo, Excel lo integra a la tabla sin problema.
+  % El atajo para crear tabla cambia según la versión e idioma (Ctrl+T o Ctrl+Q); por eso
+  % enseñamos la ruta del menú. La «t» al inicio del nombre es una convención para
+  % reconocer tablas en las fórmulas; el nombre no admite espacios.
+\end{frame}
+
+\begin{frame}{¿Por qué una tabla y no solo celdas?}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item {\color{uadyazul}\faPlusCircle}\hspace{0.5em}Crece sola: si agregas filas, entran a la tabla
+    \item {\color{uadyazul}\faFilter}\hspace{0.5em}Filtros y formato listos, encabezados siempre visibles
+    \item {\color{uadyazul}\faTag}\hspace{0.5em}Tiene nombre: las fórmulas la llaman por su nombre
+    \item {\color{uadyazul}\faProjectDiagram}\hspace{0.5em}Es la base de las fórmulas, las tablas dinámicas y Power BI
+  \end{itemize}
+  % NOTA: Lo de las fórmulas se verá en la sesión 6: en vez de B2:B31 escribiremos
+  % tFormulario[Tazas]. Las tablas dinámicas (sesión 7) y Power BI (sesión 10) leen
+  % directamente tablas con nombre.
+\end{frame}
+
+\begin{frame}{Paso 5 \textperiodcentered{} Primeras respuestas}
+  \ideacentral{Con los datos ordenados,\\ya podemos hacer preguntas.}
+\end{frame}
+
+\begin{frame}{Ordenar: ¿quién está arriba y quién abajo?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\color{doradotexto}\faQuestionCircle}\hspace{0.4em}\textbf{¿Cuál es el máximo de tazas de café al día?}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}\small
+        \item Flecha de \texttt{Tazas}
+        \item \textbf{Ordenar de mayor a menor}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\color{doradotexto}\faQuestionCircle}\hspace{0.4em}\textbf{¿Y dentro de cada área?}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}\small
+        \item \textbf{Datos} y luego \textbf{Ordenar}
+        \item Primer nivel: \texttt{Área}, de A a Z
+        \item \textbf{Agregar nivel}: \texttt{Tazas}, de mayor a menor
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \nota{Con una tabla, ordenar mueve la fila completa: nadie pierde su información.}
+  % NOTA: El error clásico fuera de una tabla: seleccionar solo una columna y ordenarla. Esa
+  % columna se mueve y las demás no: los datos quedan revueltos. Con la tabla no pasa.
+\end{frame}
+
+\begin{frame}{Filtrar: ¿cuántos cumplen algo?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\color{doradotexto}\faQuestionCircle}\hspace{0.4em}\textbf{¿Cuántos trabajamos en educación?}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}\small
+        \item Flecha de \texttt{Área}: deja solo \textbf{Educación}
+        \item Abajo a la izquierda, Excel dice: \alert{«6 de 30 registros encontrados»}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\color{doradotexto}\faQuestionCircle}\hspace{0.4em}\textbf{¿Y cuánto café toman en promedio?}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}\small
+        \item Selecciona la columna \texttt{Tazas}
+        \item Abajo a la derecha, la \textbf{barra de estado} muestra promedio, recuento y suma
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \nota{Tus primeras estadísticas descriptivas, sin escribir una sola fórmula.}
+  % NOTA: Los números de la diapositiva son ilustrativos; leer en voz alta los del grupo.
+  % La barra de estado solo toma en cuenta las filas visibles del filtro.
+  % Si no aparece el promedio: clic derecho en la barra de estado y activarlo.
+  % Para quitar el filtro: flecha → «Borrar filtro de "Área"».
+\end{frame}
+
+\begin{frame}{Ahora tú: adivina primero}
+  \epiciclo{Escribe en el chat cuántas personas crees que toman 3 o más tazas}%
+           {Filtro de \texttt{Tazas}: \textbf{Filtros de número}, \textbf{Mayor o igual que} 3}%
+           {¿Le atinaste? ¿Por qué sí o por qué no?}
+  \vspace{0.4em}
+  \begin{center}\nota{Es el epiciclo de la sesión 3: expectativa, datos y comparar.}\end{center}
+  % NOTA: 3 minutos en total. Primero que todos escriban su apuesta en el chat y luego que
+  % filtren. El resultado se lee en la barra de estado. Lo importante no es atinarle: es
+  % el hábito de tener una expectativa antes de mirar los datos.
+\end{frame}
+
+\begin{frame}{¿Y si queremos comparar todas las áreas?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}\centering\small
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        \textbf{Área} & \textbf{Promedio de tazas} \\
+        \midrule
+        Gobierno & ? \\
+        Educación & ? \\
+        Salud & ? \\
+        Finanzas o banca & ? \\
+        Comercio & ? \\
+        Tecnología & ? \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Con filtros: filtrar, anotar, borrar filtro\ldots{} seis veces
+        \item Lento y fácil de equivocarse
+        \item Filtrar responde \alert{una pregunta a la vez}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Dejarlo abierto: es el puente con la sesión 6 (11:00). Ahí esta tabla se llena con
+  % una sola fórmula (PROMEDIO.SI.CONJUNTO). Pedir que no cierren el archivo.
+\end{frame}
+
+\begin{frame}{Tu chuleta del analista}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{En Excel usas\ldots} \\
+    \midrule
+    ¿Mis datos están listos? & Las tres reglas de los datos ordenados \\
+    ¿Hay valores escritos distinto? & El filtro como lupa \\
+    ¿Cómo los corrijo? & Buscar y reemplazar \\
+    ¿Quién está arriba o abajo? & Ordenar \\
+    ¿Cuántos cumplen algo? & Filtrar y leer la barra de estado \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Esta tabla crece en las sesiones 6 y 7. Sugerir que la copien en un archivo propio
+  % o en las notas de su portafolio: al final de la sesión 7 será su mapa de Excel.
+\end{frame}
+
+\begin{frame}{Dónde quedamos}
+  \ruta{2}{3}
+  % NOTA: Cerrar la sección mostrando que hoy recorrimos «revisar» y «ordenar». Después del
+  % descanso sigue «calcular».
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Datos ordenados: cada variable en su columna, cada observación en su fila y cada valor en su celda.
+    \item Antes de analizar se revisa y se limpia: el filtro muestra los errores y Buscar y reemplazar los corrige.
+    \item Una tabla de Excel con nombre es la base para ordenar, filtrar y, después, calcular.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/05-datos-ordenados.md}
+    \item Captura del \textbf{antes}: tu dataset del proyecto tal como lo descargaste
+    \item Tres problemas que encontraste y cómo los corregiste, una línea cada uno
+    \item Captura del \textbf{después}: tus datos como tabla de Excel con nombre
+    \item Una pregunta sencilla de tu proyecto respondida con ordenar o filtrar
+  \end{portafolio}
+  % NOTA: Si su dataset ya viene limpio (pasa con Kaggle), que lo digan y expliquen cómo
+  % comprobaron que cumple las tres reglas. El .xlsx va en la carpeta archivos/ y las
+  % capturas en img/.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Wickham, «Tidy Data»}
+    \lectura{Broman y Woo, «Data Organization in Spreadsheets»}
+    \lectura{Bruce, Bruce y Gedeck, \emph{Practical Statistics for Data Scientists}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

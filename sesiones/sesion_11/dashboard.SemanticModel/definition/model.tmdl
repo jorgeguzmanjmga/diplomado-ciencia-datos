@@ -1,0 +1,19 @@
+model Model
+	culture: es-MX
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-MX
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["gapminder"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table gapminder
+
+ref cultureInfo es-MX
+

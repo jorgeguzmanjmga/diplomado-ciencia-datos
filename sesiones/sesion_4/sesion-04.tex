@@ -1,0 +1,901 @@
+% =====================================================================
+%  Sesión 4 · Stack tecnológico y GitHub
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+
+\title{Stack tecnológico y GitHub}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 4}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{19 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  tarjeta/.style={rounded corners=5pt, draw=lineagris, line width=0.8pt, fill=papel, align=center},
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  % Commits
+  cmt/.style={circle, minimum size=0.85cm, inner sep=0pt, font=\small\bfseries,
+             fill=uadyazul, text=white},
+  cmroto/.style={cmt, fill=beni},
+  cmnuevo/.style={cmt, fill=matcha},
+  cmborrado/.style={cmt, fill=papel, draw=lineagris, dashed, line width=1pt, text=lineagris},
+  liga/.style={uadyazul!45, line width=1.6pt},
+  ligaborrada/.style={lineagris, line width=1.6pt, dashed},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center}}
+
+% Commit con su mensaje debajo: \commit[estilo]{nombre}{x}{mensaje}
+\newcommand{\commit}[4][cmt]{%
+  \node[#1] (#2) at (#3,0) {#2};
+  \node[etiqueta, below=3pt of #2] {#4};}
+
+% Marcador "Estás aquí" sobre un commit
+\newcommand{\aqui}[1]{%
+  \node[above=2pt of #1, font=\scriptsize\bfseries, text=doradotexto, align=center]
+       {Estás aquí\\[-1pt]\faCaretDown};}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{4}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Entender por qué el control de versiones se usa en todas las industrias y subir tu primer portafolio a GitHub.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{El problema del «archivo final»}
+% =====================================================================
+
+\begin{frame}{¿Te suena?}
+  \begin{center}
+  \begin{tikzpicture}[archivo/.style={font=\small, anchor=west}]
+    \foreach \nombre [count=\i] in {
+        reporte\_final.docx,
+        reporte\_final\_v2.docx,
+        reporte\_final\_DEFINITIVO.docx,
+        reporte\_final\_definitivo\_ahora\_sí.docx,
+        reporte\_final\_definitivo\_corregido\_Ana.docx,
+        reporte\_final\_USAR\_ESTE.docx}{
+      \node[archivo] at (0.35*\i, -0.68*\i)
+        {{\color{uadyazul}\faFileWord[regular]}\hspace{0.5em}\texttt{\nombre}};
+    }
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Preguntar en el chat: "¿Quién tiene una carpeta así en su computadora?".
+  % Dejar que cuenten su peor nombre de archivo. Casi todos tienen uno.
+\end{frame}
+
+\begin{frame}{Lo que esta carpeta no te dice}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item {\color{uadyazul}\faQuestionCircle}\hspace{0.5em}¿Cuál es la versión buena?
+    \item {\color{uadyazul}\faSearch}\hspace{0.5em}¿Qué cambió entre una versión y otra?
+    \item {\color{uadyazul}\faUser}\hspace{0.5em}¿Quién hizo cada cambio y por qué?
+    \item {\color{uadyazul}\faUsers}\hspace{0.5em}¿Cómo junto los cambios de dos personas?
+  \end{itemize}
+  % NOTA: El caso clásico: Ana y Luis editan su propia copia del mismo reporte el mismo día.
+  % Alguien tiene que copiar y pegar a mano los cambios de uno en el otro, y algo se pierde.
+\end{frame}
+
+\begin{frame}{La idea de hoy}
+  \ideacentral{Un solo archivo, toda su historia.\\Eso es el control de versiones.}
+\end{frame}
+
+% =====================================================================
+\section{¿Qué es Git?}
+% =====================================================================
+
+\begin{frame}{Un commit es una foto de tu proyecto}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}\centering
+      \begin{tikzpicture}
+        \node[rounded corners=6pt, fill=azulclaro!70, text width=5.6cm, inner sep=12pt, align=left] {%
+          {\color{uadyazul}\faCamera\hspace{0.5em}\textbf{Commit} \texttt{3c4d5e6}}\\[0.6em]
+          {\small\color{doradotexto}Mensaje:}\hspace{0.3em}{\small Agrega ficha del proyecto}\\[0.25em]
+          {\small\color{doradotexto}Autor:}\hspace{0.3em}{\small Ana López}\\[0.25em]
+          {\small\color{doradotexto}Fecha:}\hspace{0.3em}{\small 19 nov 2026, 18:42}\\[0.25em]
+          {\small\color{doradotexto}Cambios:}\hspace{0.3em}{\small 03-ficha-proyecto.md}};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item \termino{Commit}{confirmación}: guardas el estado del proyecto en un momento
+        \item Cada commit dice \alert{qué} cambió, \alert{quién} y \alert{cuándo}
+        \item Tiene un código único para volver a él
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: En la práctica todos dicen "commit", así que usaremos esa palabra.
+  % El código (hash) es largo; Git muestra solo los primeros 7 caracteres.
+\end{frame}
+
+\begin{frame}{La historia es una cadena de commits}
+  \begin{center}
+  \begin{tikzpicture}
+    \commit{C1}{0}{Agrega\\perfil}
+    \commit{C2}{2.6}{Agrega\\pregunta}
+    \commit{C3}{5.2}{Agrega ficha\\del proyecto}
+    \commit{C4}{7.8}{Corrige\\la pregunta}
+    \draw[liga] (C1) -- (C2) -- (C3) -- (C4);
+    \aqui{C4}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item Una sola carpeta, sin copias: Git guarda la historia por ti
+    \item Puedes ver o recuperar cualquier versión anterior
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Git y GitHub no son lo mismo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}\centering
+      {\color{uadyazul}\fontsize{34}{38}\selectfont\faGit}\par\vspace{0.4em}
+      {\Large\color{uadyazul}Git}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Programa en tu computadora
+        \item Toma las fotos y guarda la historia
+        \item Funciona sin internet
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}\centering
+      {\color{uadyazul}\fontsize{34}{38}\selectfont\faGithub}\par\vspace{0.4em}
+      {\Large\color{uadyazul}GitHub}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Sitio web, en la nube
+        \item Guarda una copia de tu historia
+        \item Sirve para compartir y colaborar
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Git es la cámara y el álbum; GitHub es el álbum compartido en la nube.}\end{center}
+  % NOTA: Hay otros sitios como GitHub (GitLab, Bitbucket), pero todos usan Git por debajo.
+  % No hace falta profundizar.
+\end{frame}
+
+\begin{frame}{Tres pasos para guardar un cambio}
+  \begin{center}
+  \begin{tikzpicture}[zona/.style={caja, text width=2.6cm, minimum height=2.2cm}]
+    \node[zona] (t) at (0,0)   {{\color{uadyazul}\Large\faFolderOpen}\\[4pt]\textbf{Tu carpeta}\\[2pt]{\scriptsize editas archivos}};
+    \node[zona] (p) at (3.7,0) {{\color{uadyazul}\Large\faBoxOpen}\\[4pt]\textbf{Preparados}\\[2pt]{\scriptsize eliges qué guardar}};
+    \node[zona] (r) at (7.4,0) {{\color{uadyazul}\Large\faHistory}\\[4pt]\textbf{Historia local}\\[2pt]{\scriptsize la foto queda guardada}};
+    \node[zona, fill=doradoclaro] (g) at (11.1,0) {{\color{doradotexto}\Large\faGithub}\\[4pt]\textbf{GitHub}\\[2pt]{\scriptsize copia en la nube}};
+    \draw[flecha] (t) -- node[above, font=\ttfamily\small, text=uadyazul] {add} (p);
+    \draw[flecha] (p) -- node[above, font=\ttfamily\small, text=uadyazul] {commit} (r);
+    \draw[flecha] (r) -- node[above, font=\ttfamily\small, text=uadyazul] {push} (g);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}\nota{Como una mudanza: metes cosas en la caja, la cierras con etiqueta y la envías.}\end{center}
+  % NOTA: La zona del medio se llama "área de preparación" (staging area).
+  % Sirve para elegir qué entra en la foto: no siempre quieres guardar todo lo que cambiaste.
+\end{frame}
+
+\begin{frame}{Un buen mensaje de commit}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\color{beni}\faTimesCircle\hspace{0.4em}\textbf{Así no}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item \texttt{cambios}
+        \item \texttt{ya quedó}
+        \item \texttt{asdfg}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\color{matcha}\faCheckCircle\hspace{0.4em}\textbf{Así sí}}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item \texttt{Agrega ficha del proyecto}
+        \item \texttt{Corrige la pregunta de la sesión 2}
+        \item \texttt{Agrega captura de la tabla limpia}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Escríbelo para tu yo de dentro de seis meses.}\end{center}
+\end{frame}
+
+% =====================================================================
+\section{Cómo guarda Git los cambios}
+% =====================================================================
+
+\begin{frame}{Git solo guarda lo que cambió}
+  \begin{center}
+  \begin{tikzpicture}[
+    celda/.style={rounded corners=3pt, minimum width=2.2cm, minimum height=0.62cm, font=\scriptsize},
+    nuevo/.style={celda, fill=uadyazul, text=white},
+    igual/.style={celda, fill=papel, draw=lineagris, text=grisuave},
+    cambio/.style={celda, fill=uadydorado, text=white}]
+    % Encabezados
+    \foreach \c [count=\i] in {Commit 1, Commit 2, Commit 3}
+      \node[font=\small\bfseries, text=uadyazul] at (\i*2.7, 0.75) {\c};
+    \foreach \a [count=\j] in {README.md, 01-perfil.md, 02-pregunta.md}
+      \node[font=\small\ttfamily, anchor=east] at (1.2, -\j*0.8) {\a};
+    % Fila README
+    \node[nuevo]  at (2.7,-0.8) {guardado};
+    \node[igual]  at (5.4,-0.8) {sin cambios};
+    \node[cambio] at (8.1,-0.8) {cambió};
+    % Fila 01
+    \node[nuevo]  at (2.7,-1.6) {guardado};
+    \node[cambio] at (5.4,-1.6) {cambió};
+    \node[igual]  at (8.1,-1.6) {sin cambios};
+    % Fila 02
+    \node[igual, draw=none, fill=none] at (2.7,-2.4) {—};
+    \node[nuevo]  at (5.4,-2.4) {guardado};
+    \node[igual]  at (8.1,-2.4) {sin cambios};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item Si un archivo no cambió, Git no lo copia otra vez: usa el que ya tenía
+    \item Por eso cien commits no ocupan cien veces el espacio
+  \end{itemize}
+  % NOTA: Compararlo con la carpeta de Word: seis copias completas del reporte, aunque
+  % entre una y otra solo haya cambiado un párrafo.
+\end{frame}
+
+\begin{frame}{Y te muestra qué cambió, línea por línea}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[rounded corners=6pt, fill=azulclaro!60, text width=10cm, inner sep=12pt, align=left, font=\small\ttfamily] {%
+      {\color{grisuave}receta.md}\\[0.5em]
+      \phantom{+ }\# Pastel de chocolate\\
+      \phantom{+ }- 3 huevos\\
+      {\color{beni}- - 200 g de azúcar}\\
+      {\color{matcha}+ - 150 g de azúcar}\\
+      {\color{matcha}+ - 1 cucharada de vainilla}\\
+      \phantom{+ }- 250 g de harina};
+  \end{tikzpicture}
+  \end{center}
+  \begin{center}
+    {\color{beni}\textbf{rojo:}} lo que se quitó \qquad {\color{matcha}\textbf{verde:}} lo que se agregó
+  \end{center}
+  % NOTA: Esto se llama "diff" (diferencias). En VS Code se ve igual en el panel de
+  % control de código fuente: al dar clic en un archivo modificado se abren las dos versiones.
+  % Mostrarlo en vivo durante la demo.
+\end{frame}
+
+\begin{frame}{Para comparar, Git necesita leer el archivo}
+  \ideacentral{Git ve cada línea de un archivo de texto.\\Un Word, para Git, es una caja cerrada.}
+\end{frame}
+
+\begin{frame}{¿Qué hay dentro de un Word?}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[tarjeta, minimum width=3.2cm, minimum height=2.2cm] (w) at (0,0)
+      {{\color{uadyazul}\LARGE\faFileWord[regular]}\\[4pt]\texttt{\small reporte.docx}};
+    \node[tarjeta, minimum width=3.2cm, minimum height=2.2cm] (z) at (4.8,0)
+      {{\color{uadyazul}\LARGE\faFileArchive[regular]}\\[4pt]\texttt{\small reporte.zip}};
+    \node[caja, text width=4cm, align=left, font=\scriptsize\ttfamily] (x) at (10.2,0)
+      {{\color{uadyazul}\faFolder}\ word/document.xml\\
+       {\color{uadyazul}\faFolder}\ word/styles.xml\\
+       {\color{uadyazul}\faFolder}\ word/media/imagen1.png\\
+       {\color{uadyazul}\faFolder}\ docProps/app.xml\\
+       {\color{grisuave}\ldots y más archivos}};
+    \draw[flecha] (w) -- node[above, etiqueta] {cambias la\\extensión} (z);
+    \draw[flecha] (z) -- node[above, etiqueta] {lo abres} (x);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{itemize}
+    \item Un \texttt{.docx} es un paquete comprimido de muchos archivos
+    \item Git sabe \alert{que} cambió, pero no puede decirte \alert{qué} cambió
+  \end{itemize}
+  % NOTA: Demo rápida: copia cualquier .docx, cámbiale la extensión a .zip y ábrelo.
+  % (En Windows hay que activar "Extensiones de nombre de archivo" en la pestaña Vista
+  % del explorador.) Lo mismo pasa con .xlsx y .pptx.
+\end{frame}
+
+\begin{frame}{Texto contra binario}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\color{matcha}\faEye\hspace{0.4em}\textbf{Archivos de texto}}\par
+      \nota{Git ve cada cambio}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item \texttt{.md}\ \nota{Markdown}
+        \item \texttt{.csv}\ \nota{datos en tabla}
+        \item \texttt{.py}, \texttt{.sql}\ \nota{código}
+        \item \texttt{.json}, \texttt{.html}\ \nota{datos y páginas web}
+        \item \texttt{.tex}\ \nota{estas diapositivas}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\color{beni}\faEyeSlash\hspace{0.4em}\textbf{Archivos binarios}}\par
+      \nota{Git solo sabe que cambiaron}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item \texttt{.docx}, \texttt{.pptx}
+        \item \texttt{.xlsx}
+        \item \texttt{.pbix}\ \nota{Power BI}
+        \item \texttt{.png}, \texttt{.jpg}
+        \item \texttt{.pdf}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Los binarios sí se pueden guardar en Git, y se recuperan sin problema; lo que se
+  % pierde es ver la diferencia. Estas mismas diapositivas están escritas en texto (LaTeX):
+  % por eso se pueden versionar igual que su portafolio.
+\end{frame}
+
+\begin{frame}{Por eso tu portafolio va en Markdown}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item {\color{uadyazul}\faHistory}\hspace{0.5em}Git ve cada cambio que haces
+    \item {\color{uadyazul}\faFile*[regular]}\hspace{0.5em}Se abre con cualquier editor, hoy y en veinte años
+    \item {\color{uadyazul}\faGithub}\hspace{0.5em}GitHub lo muestra con formato, títulos e imágenes
+    \item {\color{uadyazul}\faFileExcel}\hspace{0.5em}Tus \texttt{.xlsx} y \texttt{.pbix} van en \texttt{archivos/}; lo que encontraste, en \texttt{.md}
+  \end{itemize}
+  % NOTA: Markdown también es el formato de los README de GitHub, de la documentación de
+  % muchos proyectos y de las celdas de texto de los notebooks de Python que verán en M2.
+\end{frame}
+
+% =====================================================================
+\section{Tu portafolio en GitHub}
+% =====================================================================
+
+\begin{frame}{Lo que vamos a hacer juntos}
+  \begin{center}
+  \begin{tikzpicture}[paso/.style={caja, text width=2.55cm, minimum height=2.3cm}]
+    \node[paso] (a) at (0,0)   {{\color{doradotexto}\bfseries 1}\\[3pt]{\color{uadyazul}\Large\faGithub}\\[3pt]Crear el repositorio};
+    \node[paso] (b) at (3.4,0) {{\color{doradotexto}\bfseries 2}\\[3pt]{\color{uadyazul}\Large\faCode}\\[3pt]Clonarlo en VS Code};
+    \node[paso] (c) at (6.8,0) {{\color{doradotexto}\bfseries 3}\\[3pt]{\color{uadyazul}\Large\faUserCog}\\[3pt]Configurar Git\\{\scriptsize(una sola vez)}};
+    \node[paso, fill=doradoclaro] (d) at (10.2,0) {{\color{doradotexto}\bfseries 4}\\[3pt]{\color{doradotexto}\Large\faCloudUpload*}\\[3pt]Subir tus archivos 01 a 03};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+    \draw[flecha] (c) -- (d);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}\nota{Yo lo hago en pantalla y tú lo repites en tu computadora.}\end{center}
+  % NOTA: Antes de empezar, preguntar quién no pudo instalar Git o VS Code. Esas personas
+  % siguen la demo con el plan B (Codespaces, al final de esta sección).
+\end{frame}
+
+\begin{frame}{Paso 1 \textperiodcentered{} Crear el repositorio}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Entra a \texttt{github.com} y da clic en \textbf{New}
+    \item Nombre: \texttt{portafolio-ciencia-datos}
+    \item Elige \textbf{Public}
+    \item Marca \textbf{Add a README file}
+    \item Da clic en \textbf{Create repository}
+  \end{enumerate}
+  \vfill
+  \nota{\termino{Repositorio}{repository}: la carpeta de un proyecto junto con toda su historia.}
+  % NOTA: Público para que se pueda revisar al final del diplomado y para que les sirva
+  % como carta de presentación. Si alguien no quiere que sea público, que lo deje privado
+  % y te agregue como colaborador (Settings > Collaborators).
+\end{frame}
+
+\begin{frame}{Paso 2 \textperiodcentered{} Clonarlo en VS Code}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item En VS Code abre el panel {\color{uadyazul}\faCodeBranch}\ \textbf{Control de código fuente}
+    \item Da clic en \textbf{Clonar repositorio} y luego en \textbf{Clonar desde GitHub}
+    \item Inicia sesión con GitHub en el navegador y autoriza a VS Code
+    \item Elige \texttt{portafolio-ciencia-datos} y una carpeta de tu computadora
+    \item Cuando pregunte, da clic en \textbf{Abrir}
+  \end{enumerate}
+  \vfill
+  \nota{\termino{Clonar}{clone}: descargar el repositorio con su historia a tu computadora.}
+  % NOTA: No se usan tokens ni llaves SSH: el inicio de sesión desde el navegador basta.
+  % Sugerir una carpeta fácil de encontrar, por ejemplo Documentos. Evitar carpetas
+  % sincronizadas con OneDrive si da problemas.
+\end{frame}
+
+\begin{frame}[fragile]{Paso 3 \textperiodcentered{} Decirle a Git quién eres}
+  Abre la terminal: menú \textbf{Terminal} y luego \textbf{Nuevo terminal}.
+\begin{lstlisting}[language=bash]
+git config --global user.name "Tu Nombre"
+git config --global user.email "tu-correo@ejemplo.com"
+\end{lstlisting}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Se hace una sola vez en cada computadora
+    \item Es la firma que llevará cada commit
+    \item Usa el mismo correo de tu cuenta de GitHub
+  \end{itemize}
+  % NOTA: Si el correo no coincide, los commits no aparecen ligados a su perfil en GitHub.
+  % Para revisar lo que quedó: git config --global --list
+\end{frame}
+
+\begin{frame}{Paso 4 \textperiodcentered{} Acomoda tus archivos}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \node[rounded corners=6pt, fill=azulclaro!70, text width=6.3cm, inner sep=12pt, align=left, font=\small\ttfamily] {%
+          {\color{uadyazul}portafolio-ciencia-datos/}\\
+          \hspace*{1em}README.md\\
+          \hspace*{1em}{\color{uadyazul}modulo-1/}\\
+          \hspace*{2em}01-perfil.md\\
+          \hspace*{2em}02-del-problema-a-la-tarea.md\\
+          \hspace*{2em}03-ficha-proyecto.md};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Crea la carpeta \texttt{modulo-1}
+        \item Copia ahí tus archivos 01 a 03
+        \item Escribe tu \texttt{README.md}: un «Sobre mí» a partir de tu archivo 01
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: El README de la raíz es lo primero que se ve al abrir el repositorio en GitHub.
+  % Por ahora basta con nombre, a qué se dedican y qué esperan del diplomado.
+\end{frame}
+
+\begin{frame}[fragile]{Paso 5 \textperiodcentered{} Guardar y subir}
+\begin{lstlisting}[language=bash]
+git status                          # muestra qué cambió
+git add .                           # prepara todos los cambios
+git commit -m "Agrega sesiones 1 a 3"
+git push                            # sube a GitHub
+\end{lstlisting}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \texttt{git status} no cambia nada: solo te dice cómo vas
+    \item El punto en \texttt{git add .} significa «todo lo que cambió en esta carpeta»
+  \end{itemize}
+  % NOTA: Mostrar en paralelo el panel de Control de código fuente de VS Code: los archivos
+  % aparecen con U (nuevo) o M (modificado), y al dar clic se ve el diff.
+  % La primera vez, git push puede abrir el navegador para iniciar sesión; es normal.
+\end{frame}
+
+\begin{frame}{Revisa tu repositorio}
+  \ideacentral{Recarga tu página de GitHub:\\ahí están tus archivos y tu primer commit.}
+  % NOTA: Pedir que den clic en el número de commits para ver la historia, y en un commit
+  % para ver sus cambios en verde. Es el mismo diff que vimos antes.
+\end{frame}
+
+\begin{frame}{Plan B: si no pudiste instalar}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.25\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faCloud}
+    \end{column}
+    \begin{column}{0.7\textwidth}
+      \textbf{GitHub Codespaces}\par\vspace{0.6em}
+      \begin{itemize}\setlength{\itemsep}{0.5em}
+        \item En tu repositorio: botón \textbf{Code} y luego \textbf{Codespaces}
+        \item Abre VS Code en el navegador, con terminal
+        \item Los mismos comandos; no instalas nada
+        \item Gratis dentro de la cuota mensual de GitHub
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Pensado para equipos de trabajo sin permisos de instalación. Recordar que cierren
+  % el codespace al terminar para no gastar la cuota.
+\end{frame}
+
+% =====================================================================
+\section{Viajar en el tiempo}
+% =====================================================================
+
+\begin{frame}{¿Y si rompo algo?}
+  \ideacentral{Git es una máquina del tiempo:\\puedes volver a cualquier commit.}
+\end{frame}
+
+\begin{frame}[fragile]{Una carpeta para practicar}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Crea una carpeta \texttt{practica-git} \alert{fuera} de tu portafolio
+    \item En VS Code: \textbf{Archivo} y luego \textbf{Abrir carpeta}
+    \item Abre la terminal y escribe:
+  \end{enumerate}
+\begin{lstlisting}[language=bash]
+git init -b main
+\end{lstlisting}
+  \vfill
+  \nota{\texttt{git init} convierte la carpeta en un repositorio. Esta no se sube a GitHub: es solo para jugar.}
+  % NOTA: Se hace aparte para no arriesgar el portafolio. -b main le pone "main" a la línea
+  % principal, para que todos tengan el mismo nombre que en las diapositivas.
+\end{frame}
+
+\begin{frame}[fragile]{Cuatro commits}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      Crea \texttt{receta.md} y haz un commit después de cada cambio:
+      \begin{enumerate}\setlength{\itemsep}{0.4em}
+        \item Escribe los ingredientes
+        \item Agrega los pasos
+        \item Agrega el tiempo de horneado
+        \item Cambia el azúcar a \alert{2 kg} {\color{beni}\faBomb}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}[language=bash]
+git add receta.md
+git commit -m "Agrega ingredientes"
+\end{lstlisting}
+      \nota{Repite con:}
+      \begin{itemize}\setlength{\itemsep}{0.1em}\small
+        \item \texttt{"Agrega pasos"}
+        \item \texttt{"Agrega tiempo de horneado"}
+        \item \texttt{"Cambia azúcar a 2 kg"}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Recordar guardar el archivo (Ctrl+S) antes de cada add. El cuarto commit "rompe"
+  % la receta a propósito: es el error que vamos a deshacer.
+\end{frame}
+
+\begin{frame}[fragile]{Mira tu historia}
+\begin{lstlisting}[language=bash]
+git log --oneline
+\end{lstlisting}
+\begin{lstlisting}
+4d5e6f7 (HEAD -> main) Cambia azúcar a 2 kg
+3c4d5e6 Agrega tiempo de horneado
+2b3c4d5 Agrega pasos
+1a2b3c4 Agrega ingredientes
+\end{lstlisting}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item El más reciente aparece arriba
+    \item Tus códigos serán distintos: cópialos de tu terminal
+    \item \texttt{HEAD} marca dónde estás parado
+  \end{itemize}
+  % NOTA: Si alguien escribe solo "git log" y la terminal se queda "atorada", es que está
+  % mostrando la historia en páginas: se sale con la tecla q.
+\end{frame}
+
+\begin{frame}{El escenario}
+  \begin{center}
+  \begin{tikzpicture}
+    \commit{C1}{0}{Ingredientes}
+    \commit{C2}{2.6}{Pasos}
+    \commit{C3}{5.2}{Horneado\\{\color{matcha}todo bien}}
+    \commit[cmroto]{C4}{7.8}{Azúcar: 2 kg\\{\color{beni}rompí algo}}
+    \draw[liga] (C1) -- (C2) -- (C3) -- (C4);
+    \aqui{C4}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\Large\faEye}\par\vspace{0.2em}
+      \textbf{Mirar}\par\texttt{\small checkout}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{matcha}\Large\faUndo}\par\vspace{0.2em}
+      \textbf{Deshacer}\par\texttt{\small revert}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{beni}\Large\faTrash*}\par\vspace{0.2em}
+      \textbf{Borrar}\par\texttt{\small reset -{}-hard}
+    \end{column}
+  \end{columns}
+  % NOTA: Esta es la pregunta clave de la sesión: "Si en C4 rompí algo y quiero volver a C3,
+  % ¿qué pasa con C4?". La respuesta depende de cuál de las tres opciones uses.
+\end{frame}
+
+\begin{frame}[fragile]{Opción 1 \textperiodcentered{} Mirar el pasado}
+  \begin{center}
+  \begin{tikzpicture}
+    \commit{C1}{0}{Ingredientes}
+    \commit{C2}{2.6}{Pasos}
+    \commit{C3}{5.2}{Horneado}
+    \commit[cmroto]{C4}{7.8}{Azúcar: 2 kg\\{\color{grisuave}sigue ahí}}
+    \draw[liga] (C1) -- (C2) -- (C3) -- (C4);
+    \aqui{C3}
+  \end{tikzpicture}
+  \end{center}
+\begin{lstlisting}[language=bash]
+git checkout 3c4d5e6     # viajas a C3
+git switch main          # regresas al presente (C4)
+\end{lstlisting}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item Tu carpeta se ve como en C3; \alert{C4 no se borra}
+  \end{itemize}
+  % NOTA: Con checkout solo cambias lo que ves en tu carpeta. La historia queda intacta:
+  % C4 sigue existiendo y vuelves a él con git switch main.
+\end{frame}
+
+\begin{frame}{Mientras visitas el pasado}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Git te avisa: \texttt{You are in 'detached HEAD' state}
+    \item Significa: \alert{estás de visita}, fuera de la línea principal
+    \item No hagas commits ahí: quedarían sueltos y es fácil perderlos
+    \item Para regresar: \texttt{git switch main}
+  \end{itemize}
+  % NOTA: El aviso asusta pero es normal. Si alguien hizo commits estando de visita, no
+  % pasa nada grave en la carpeta de práctica: que regrese con git switch main.
+\end{frame}
+
+\begin{frame}[fragile]{Opción 2 \textperiodcentered{} Deshacer con un commit nuevo}
+  \begin{center}
+  \begin{tikzpicture}
+    \commit{C1}{0}{Ingredientes}
+    \commit{C2}{2.3}{Pasos}
+    \commit{C3}{4.6}{Horneado}
+    \commit[cmroto]{C4}{6.9}{Azúcar: 2 kg}
+    \commit[cmnuevo]{C5}{9.2}{Deshace C4\\{\color{matcha}igual que C3}}
+    \draw[liga] (C1) -- (C2) -- (C3) -- (C4) -- (C5);
+    \aqui{C5}
+  \end{tikzpicture}
+  \end{center}
+\begin{lstlisting}[language=bash]
+git revert --no-edit 4d5e6f7     # deshace C4
+\end{lstlisting}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item Crea C5, que hace lo contrario de C4: la receta vuelve a estar como en C3
+    \item \alert{Nada se borra}: queda el error y su corrección
+  \end{itemize}
+  % NOTA: Es la opción recomendada, sobre todo si ya hiciste push: los demás (y GitHub)
+  % solo reciben un commit más. --no-edit evita que Git abra un editor para el mensaje.
+  % Si fueran C3 y C4 los que fallaron, se deshace cada uno con su propio revert.
+\end{frame}
+
+\begin{frame}[fragile]{Opción 3 \textperiodcentered{} Regresar borrando}
+  \begin{center}
+  \begin{tikzpicture}
+    \commit{C1}{0}{Ingredientes}
+    \commit{C2}{2.6}{Pasos}
+    \commit{C3}{5.2}{Horneado}
+    \commit[cmborrado]{C4}{7.8}{\color{beni}eliminado}
+    \draw[liga] (C1) -- (C2) -- (C3);
+    \draw[ligaborrada] (C3) -- (C4);
+    \aqui{C3}
+  \end{tikzpicture}
+  \end{center}
+\begin{lstlisting}[language=bash]
+git reset --hard 3c4d5e6     # C4 desaparece de la historia
+\end{lstlisting}
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.5em,rounded=true]{block body alerted}
+    \small{\color{beni}\faExclamationTriangle}\hspace{0.4em}Borra \textbf{todos} los commits posteriores: si regresas a C2, se van C3 y C4. Nunca lo uses en algo que ya subiste a GitHub.
+  \end{beamercolorbox}
+  % NOTA: Hoy no lo practicamos. Basta con que sepan que existe y por qué es peligroso.
+  % También borra los cambios que no se habían guardado con commit.
+\end{frame}
+
+\begin{frame}{Las tres opciones}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.6}\setlength{\tabcolsep}{5pt}\small
+  \begin{tabular}{@{}l l l l@{}}
+    \toprule
+    \textbf{Comando} & \textbf{¿Qué hace?} & \textbf{¿Qué pasa con C4?} & \textbf{¿Cuándo?} \\
+    \midrule
+    \texttt{checkout} & Mirar una versión & {\color{matcha}Sigue ahí} & Revisar o comparar \\
+    \texttt{revert} & Deshacer con commit nuevo & {\color{matcha}Sigue ahí} & {\color{doradotexto}\textbf{Recomendada}} \\
+    \texttt{reset -{}-hard} & Regresar borrando & {\color{beni}Se elimina} & Casi nunca \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}{La regla}
+  \ideacentral{Volver al pasado no borra el futuro,\\a menos que tú lo pidas.}
+\end{frame}
+
+\begin{frame}[fragile]{Ahora tú}
+\begin{lstlisting}[language=bash]
+git checkout <código de C3>         # 1. viaja: mira receta.md
+git switch main                     # 2. regresa al presente
+git revert --no-edit <código de C4> # 3. deshace el error
+git log --oneline                   # 4. cuenta tus commits
+\end{lstlisting}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item En cada paso, mira cómo cambia \texttt{receta.md} en VS Code
+    \item Al final debes ver cinco commits y la receta con el azúcar de antes
+  \end{itemize}
+  % NOTA: Dar unos 10 minutos. Pedir que compartan en el chat el resultado de git log.
+  % Error común: copiar mal el código del commit; basta con los 7 caracteres que muestra el log.
+\end{frame}
+
+\begin{frame}{Tus comandos de hoy}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \texttt{git status} & ¿Qué cambió? \\
+    \texttt{git add .} & Prepara los cambios \\
+    \texttt{git commit -m "..."} & Guarda la foto con un mensaje \\
+    \texttt{git push} & Sube a GitHub \\
+    \midrule
+    \texttt{git log -{}-oneline} & Muestra la historia \\
+    \texttt{git checkout <código>} & Visita un commit anterior \\
+    \texttt{git switch main} & Regresa al presente \\
+    \texttt{git revert <código>} & Deshace un commit con uno nuevo \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+% =====================================================================
+\section{Trabajo en equipo}
+% =====================================================================
+
+\begin{frame}{Ahora imagina un equipo}
+  \ideacentral{¿Y si son cincuenta personas\\editando el mismo proyecto?}
+\end{frame}
+
+\begin{frame}{Ramas: cada quien en su línea}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[cmt] (a) at (0,0) {};
+    \node[cmt] (b) at (2,0) {};
+    \node[cmt] (c) at (6,0) {};
+    \node[cmt] (d) at (8.4,0) {};
+    \node[cmt, fill=uadydorado] (r1) at (3.4,1.5) {};
+    \node[cmt, fill=uadydorado] (r2) at (5.2,1.5) {};
+    \draw[liga] (a) -- (b) -- (c) -- (d);
+    \draw[uadydorado!60, line width=1.6pt] (b) -- (r1) -- (r2) -- (d);
+    \node[font=\small\bfseries, text=uadyazul, anchor=east] at (-0.6,0) {main};
+    \node[font=\small\bfseries, text=doradotexto, anchor=south] at (4.3,1.95) {rama: nueva-grafica};
+    \node[etiqueta, below=6pt of d] {se unen};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \termino{Rama}{branch}: una copia de trabajo para probar algo sin afectar lo principal
+    \item Cuando está lista, se une a \texttt{main}
+  \end{itemize}
+  % NOTA: Solo concepto: en el diplomado trabajan solos en main y no necesitan ramas.
+  % "Unir" se dice merge.
+\end{frame}
+
+\begin{frame}{Antes de unir, alguien revisa}
+  \begin{center}
+  \begin{tikzpicture}[paso/.style={caja, text width=3.1cm, minimum height=2.3cm}]
+    \node[paso] (a) at (0,0)   {{\color{uadyazul}\Large\faCodeBranch}\\[4pt]\textbf{Propones}\\[2pt]{\scriptsize abres una solicitud con tus cambios}};
+    \node[paso] (b) at (4.3,0) {{\color{uadyazul}\Large\faComments}\\[4pt]\textbf{Revisan}\\[2pt]{\scriptsize tus compañeros comentan y piden ajustes}};
+    \node[paso, fill=doradoclaro] (c) at (8.6,0) {{\color{doradotexto}\Large\faCheckCircle}\\[4pt]\textbf{Se integra}\\[2pt]{\scriptsize los cambios entran a la línea principal}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}\termino{Solicitud de integración}{pull request}\end{center}
+  % NOTA: Así se trabaja en casi cualquier empresa de software: nada entra a la versión
+  % principal sin que otra persona lo revise.
+\end{frame}
+
+\begin{frame}{¿Y si dos personas cambian la misma línea?}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[tarjeta, text width=3.6cm, inner sep=8pt] (a) at (0,1.2)
+      {{\color{uadyazul}\faUser}\ \textbf{Ana}\\[3pt]\texttt{\small meta: 100 ventas}};
+    \node[tarjeta, text width=3.6cm, inner sep=8pt] (l) at (0,-1.2)
+      {{\color{uadyazul}\faUser}\ \textbf{Luis}\\[3pt]\texttt{\small meta: 120 ventas}};
+    \node[caja, fill=doradoclaro, text width=4cm, minimum height=1.8cm] (g) at (6,0)
+      {{\color{doradotexto}\Large\faQuestionCircle}\\[4pt]Git pregunta:\\«¿cuál dejo?»};
+    \draw[flecha] (a) -- (g);
+    \draw[flecha] (l) -- (g);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item Git junta solo los cambios que no chocan
+    \item Si chocan, una persona decide: es un \termino{conflicto}{merge conflict}
+  \end{itemize}
+  % NOTA: Comparar con la carpeta de Word: ahí nadie avisa del choque y un cambio se pierde
+  % sin que nadie lo note.
+\end{frame}
+
+\begin{frame}{¿Quién lo usa?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faLinux}\par\vspace{0.3em}
+      \textbf{Linux}\par
+      \nota{Git nació en 2005 para coordinar a miles de programadores de Linux.}
+      \par\vspace{0.5em}
+      {\color{uadyazul}\LARGE\faGoogle}\par\vspace{0.3em}
+      \textbf{Google y Meta}\par
+      \nota{Crearon su propio control de versiones: a su escala es indispensable.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faWindows}\par\vspace{0.3em}
+      \textbf{Microsoft}\par
+      \nota{Windows vive en uno de los repositorios de Git más grandes del mundo.}
+      \par\vspace{0.5em}
+      {\color{uadyazul}\LARGE\faGamepad}\par\vspace{0.3em}
+      \textbf{Videojuegos}\par
+      \nota{Cientos de programadores y artistas versionan código, arte y audio.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faFilm}\par\vspace{0.3em}
+      \textbf{Netflix}\par
+      \nota{Publica en GitHub más de un centenar de sus herramientas.}
+      \par\vspace{0.5em}
+      {\color{uadyazul}\LARGE\faVirus}\par\vspace{0.3em}
+      \textbf{COVID-19}\par
+      \nota{Johns Hopkins publicó en GitHub los datos que el mundo consultaba a diario.}
+    \end{column}
+  \end{columns}
+  % NOTA: Precisiones por si preguntan:
+  % - Google usa un sistema propio (Piper) y Meta otro (Sapling); no usan Git en su código
+  %   principal, pero la idea es la misma.
+  % - Los estudios grandes de videojuegos suelen usar Perforce en vez de Git, porque los
+  %   archivos de arte y audio pesan muchísimo. No hay información pública fiable de qué usa
+  %   Rockstar para GTA VI; por eso se habla de la industria en general.
+  % - Linus Torvalds creó Git en 2005, cuando el proyecto Linux perdió su herramienta anterior.
+\end{frame}
+
+\begin{frame}{Más allá del software}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item {\color{uadyazul}\faFlask}\hspace{0.5em}\textbf{Investigación:} artículos en LaTeX con historia de cambios (Overleaf se conecta con Git)
+    \item {\color{uadyazul}\faNewspaper}\hspace{0.5em}\textbf{Periodismo de datos:} FiveThirtyEight publica en GitHub los datos de sus notas
+    \item {\color{uadyazul}\faBook}\hspace{0.5em}\textbf{Libros y documentación:} \emph{Pro Git} se escribe en GitHub
+    \item {\color{uadyazul}\faBriefcase}\hspace{0.5em}\textbf{Consultoría y análisis:} consultas SQL, reportes y plantillas con su historia
+  \end{itemize}
+  % NOTA: El mensaje: cualquier trabajo que se escriba en texto y cambie con el tiempo se
+  % beneficia de Git, no solo el código.
+\end{frame}
+
+\begin{frame}{¿Y en tu trabajo?}
+  \ideacentral{¿Qué archivo de tu trabajo\\te gustaría tener con historia de cambios?}
+  % NOTA: Pedir respuestas en el chat y comentar dos o tres. Ejemplos que suelen salir:
+  % manuales y procedimientos, consultas SQL, macros de Excel, contratos tipo, reportes
+  % mensuales. Esta respuesta es parte de la actividad para el portafolio.
+\end{frame}
+
+% =====================================================================
+\section{El stack del científico de datos}
+% =====================================================================
+
+\begin{frame}{Las herramientas del diplomado}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}c l l l@{}}
+    \toprule
+    & \textbf{Herramienta} & \textbf{Para qué} & \textbf{Dónde} \\
+    \midrule
+    {\color{uadyazul}\faFileExcel} & Excel & Ordenar, calcular y explorar & Módulo 1 \\
+    {\color{uadyazul}\faChartBar} & Power BI & Dashboards & Módulo 1 \\
+    {\color{uadyazul}\faGithub} & Git y GitHub & Historia y portafolio & Todo el diplomado \\
+    {\color{uadyazul}\faCode} & VS Code & Editar archivos y código & Todo el diplomado \\
+    {\color{uadyazul}\faPython} & Python & Analizar y modelar con código & Módulos 2 y 3 \\
+    {\color{uadyazul}\faCloud} & La nube & Poner modelos en producción & Módulo 4 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Ajustar la columna "Dónde" con los temarios de M2 a M4 si cambian. La idea es que
+  % vean que Git y VS Code no son solo de esta sesión: los usarán en todo el diplomado.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Git guarda la historia de tu proyecto en commits y solo vuelve a guardar lo que cambió.
+    \item Volver a una versión anterior no borra las siguientes: \texttt{revert} deshace con un commit nuevo.
+    \item Los archivos de texto, como Markdown, dejan ver cada cambio; por eso todas las industrias versionan su trabajo.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/04-mi-primer-commit.md}
+    \item Tu repositorio con el README «Sobre mí» y tus archivos 01 a 03 en \texttt{modulo-1/}
+    \item En una línea cada uno: qué hacen \texttt{status}, \texttt{add}, \texttt{commit} y \texttt{push}
+    \item En una línea cada uno: qué hacen \texttt{log}, \texttt{checkout} y \texttt{revert}
+    \item Un párrafo: qué archivo de tu trabajo versionarías con Git y por qué
+  \end{portafolio}
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Chacon y Straub, \emph{Pro Git} (gratis en español en git-scm.com)}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

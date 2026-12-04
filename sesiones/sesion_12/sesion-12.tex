@@ -1,0 +1,887 @@
+% =====================================================================
+%  Sesión 12 · Ética, privacidad y marco legal
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, jueves 3 de diciembre, 18:00-20:00):
+%   18:00-18:10  Apertura: encuesta en el chat
+%   18:10-18:35  1. Cuándo un modelo hace daño (O'Neil)
+%   18:35-18:55  2. Sesgo y privacidad (con el formulario del grupo)
+%   18:55-19:15  3. Lo que dice la ley (si algo se alarga, que sea este bloque)
+%   19:15-19:35  4. Del principio al papel
+%   19:35-19:45  Checklist en vivo con el formulario y explicación de la tarea
+%   19:45-20:00  Cuestionario en Moodle
+% NOTA: El ejemplo de toda la sesión es el formulario «anónimo» de la sesión 5, ya limpio:
+%   sesion_6/datos/formulario-limpio.csv (30 respuestas). Los números de reidentificación
+%   salen de ese archivo. Si en la sesión 5 se usaron las respuestas reales del grupo, las
+%   cifras exactas pueden cambiar, pero la idea es la misma.
+% NOTA: Ley verificada contra el texto vigente de la Cámara de Diputados (nueva LFPDPPP,
+%   DOF 20-03-2025, última reforma DOF 14-11-2025). Los artículos citados aquí son de ese texto.
+% NOTA: No es una clase de derecho. Lo legal se cuenta como «qué te piden y qué documento lo
+%   resuelve». Si alguien trae un caso concreto de su trabajo, recomendar que lo vea con el
+%   área jurídica de su empresa.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{array}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Ética, privacidad y marco legal}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 12}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{3 de diciembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Estilos propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center}}
+
+% Ficha de un artículo de la ley: \articulo{ícono}{tema}{artículo}{qué te pide}{en datos}
+\newcommand{\articulo}[5]{%
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.25\textwidth}\centering
+      {\color{uadyazul}\fontsize{34}{38}\selectfont #1}\par\vspace{0.6em}
+      {\large\bfseries\color{uadyazul}#2}\par\vspace{0.3em}
+      \colorbox{doradoclaro}{\small\color{doradotexto}#3}
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      {\small\color{grisuave}Qué te pide la ley}\par\vspace{0.3em}
+      {\large #4}\par\vspace{1.2em}
+      {\small\color{grisuave}En un proyecto de datos}\par\vspace{0.3em}
+      #5
+    \end{column}
+  \end{columns}}
+
+% Tarjeta de un caso de O'Neil: \caso{ícono}{título}{descripción}
+\newcommand{\caso}[3]{%
+  \begin{beamercolorbox}[wd=\linewidth,sep=0.55em,rounded=true]{block body}
+    {\color{uadyazul}#1\hspace{0.4em}\textbf{#2}}\par\vspace{0.2em}
+    {\footnotesize #3}
+  \end{beamercolorbox}}
+
+\newcommand{\si}{{\color{matcha}\faCheck}}
+\newcommand{\no}{{\color{beni}\faTimes}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{12}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Detectar en tu propio proyecto quién podría salir perjudicado,\\dónde se cuela el sesgo y qué dice la ley sobre tus datos.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+\begin{frame}{Una pregunta para empezar}
+  \ideacentral{¿Aceptarías que un algoritmo\\decidiera tu crédito?\\[0.6em]¿Y tu contratación?}
+  % NOTA: Encuesta rápida en el chat: «sí», «no» o «depende». Leer dos o tres «depende» en voz
+  % alta: casi siempre dependen de si se puede saber por qué y de si se puede apelar. Esas
+  % dos ideas (explicar y apelar) son el hilo de toda la sesión.
+\end{frame}
+
+\begin{frame}{Hoy llenas una sección de tu README}
+  \begin{center}
+  \begin{tikzpicture}[sec/.style={draw=lineagris, line width=0.8pt, fill=white, rounded corners=3pt,
+      minimum width=7.2cm, minimum height=0.62cm, font=\small\ttfamily, text=grisuave, anchor=west},
+      hoy/.style={draw=uadydorado, line width=1.2pt, fill=doradoclaro, text=doradotexto, font=\small\ttfamily\bfseries}]
+    \foreach \t [count=\i] in {\#\# Pregunta, \#\# Datos, \#\# Análisis, \#\# Hallazgos, \#\# Dashboard}
+      \node[sec] at (0,-\i*0.75) {\t};
+    \node[sec,hoy] (h) at (0,-6*0.75) {\#\# Consideraciones éticas};
+    \node[sec] at (0,-7*0.75) {\#\# Valor y siguientes pasos};
+    \node[right=0.5cm of h, font=\small\bfseries, text=doradotexto] {\faArrowLeft\hspace{0.4em}Hoy};
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Ya tienen pregunta, datos, análisis, hallazgos y dashboard. Hoy toca la sección que
+  % casi todos dejan vacía. Al final de la clase la van a poder llenar con la tarea.
+\end{frame}
+
+% =====================================================================
+\section{¿Cuándo un modelo hace daño?}
+% =====================================================================
+
+\begin{frame}{Una maestra en Washington D. C.}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{56}{60}\selectfont\faChalkboardTeacher}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Sarah Wysocki tenía \textbf{buenas evaluaciones} de su director y de los padres
+        \item Un modelo de \alert{«valor agregado»} calificó a los maestros por las calificaciones de sus alumnos
+        \item En 2011 la \textbf{despidieron}, junto con más de 200 maestros
+        \item Nadie le pudo explicar \textbf{cómo} se calculó su puntaje
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Caso de la introducción de O'Neil. El modelo (IMPACT) intentaba aislar cuánto
+  % «aportaba» cada maestro al avance de sus alumnos en exámenes estandarizados. Ella sospechó
+  % que los puntajes de sus alumnos del año anterior estaban inflados (había indicios de
+  % borrado de respuestas en la escuela de procedencia), así que el modelo la «castigó» por un
+  % avance que no podía lograr. Pidió explicaciones y no se las dieron: el modelo era de una
+  % consultora externa. Pregunta al grupo: «¿qué falló aquí?». Dejar que contesten antes de
+  % pasar a los tres rasgos.
+\end{frame}
+
+\begin{frame}{Tres rasgos de un modelo que hace daño}
+  \begin{center}
+  \begin{tikzpicture}[rasgo/.style={circle, minimum size=3.1cm, align=center, font=\small,
+      fill=azulclaro, text=tinta}]
+    \node[rasgo] (o) at (0,0)  {{\color{uadyazul}\Large\faEyeSlash}\\[3pt]\textbf{Opacidad}\\\scriptsize No se puede ver\\\scriptsize ni apelar};
+    \node[rasgo] (e) at (4.2,0) {{\color{uadyazul}\Large\faUsers}\\[3pt]\textbf{Escala}\\\scriptsize Se aplica a miles\\\scriptsize o millones};
+    \node[rasgo] (d) at (8.4,0) {{\color{uadyazul}\Large\faHeartBroken}\\[3pt]\textbf{Daño}\\\scriptsize Afecta vidas,\\\scriptsize no solo métricas};
+    \node[font=\Large\bfseries, text=uadydorado] at (2.1,0) {+};
+    \node[font=\Large\bfseries, text=uadydorado] at (6.3,0) {+};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}
+    Cuando se juntan los tres, O'Neil lo llama \termino{arma de destrucción matemática}{weapon of math destruction}.
+  \end{center}
+  % NOTA: Aplicarlo a Wysocki: opaco (nadie le explicó), escala (todos los maestros del
+  % distrito) y daño (perdió su trabajo). Los tres a la vez.
+\end{frame}
+
+\begin{frame}{El ciclo que se confirma solo}
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.9cm and 1.4cm]
+    \node[caja, text width=3.2cm] (m) {{\color{uadyazul}\faRobot}\\[2pt]El modelo\\decide};
+    \node[caja, text width=3.2cm, right=of m] (a) {{\color{uadyazul}\faUserSlash}\\[2pt]A unos los rechaza\\o los vigila más};
+    \node[caja, text width=3.2cm, right=of a] (d) {{\color{uadyazul}\faDatabase}\\[2pt]Los datos nuevos\\reflejan esa decisión};
+    \draw[flecha] (m) -- (a);
+    \draw[flecha] (a) -- (d);
+    \draw[flecha] (d.south) -- ++(0,-0.8) -| node[pos=0.25, below, font=\small, text=doradotexto] {«¿Ves? Tenía razón»} (m.south);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}\nota{El modelo genera los datos que después lo «confirman».}\end{center}
+  % NOTA: Ejemplo: si el modelo manda más patrullas a una colonia, ahí se registran más
+  % delitos, y el modelo «aprende» que esa colonia es más peligrosa. Nadie mide lo que pasa
+  % donde no se mira.
+\end{frame}
+
+\begin{frame}{No todos los modelos son iguales}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{matcha}\faBaseballBall}\hspace{0.4em}\textbf{Béisbol}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Todos ven los datos: hits, carreras, jugadas
+        \item Se corrige con cada juego
+        \item Si se equivoca, el equipo pierde y ajusta
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{beni}\faGavel}\hspace{0.4em}\textbf{Reincidencia (LSI-R)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Cuestionario a personas presas
+        \item Pregunta por el barrio, la familia, los amigos
+        \item Nadie lo audita y el afectado no lo ve
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Contraste del capítulo 1. El LSI-R se usa en EE. UU. para estimar el riesgo de que
+  % alguien vuelva a delinquir y puede influir en su sentencia. Preguntas como «¿tus amigos o
+  % familiares tienen antecedentes?» o «¿a qué edad tuviste tu primer contacto con la policía?»
+  % funcionan como variables proxy de pobreza y de raza (en barrios más vigilados hay más
+  % contactos con la policía). Eso conecta con el ciclo anterior.
+\end{frame}
+
+\begin{frame}{Una frase para recordar}
+  \ideacentral{Un modelo son opiniones\\metidas en matemáticas.\\[0.4em]\normalsize\color{grisuave}Cathy O'Neil}
+  % NOTA: Alguien decidió qué medir, qué contar como éxito y qué datos usar. Esas decisiones
+  % no desaparecen por estar en una fórmula.
+\end{frame}
+
+\begin{frame}{Actividad: ¿es un arma?}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}l c c c c@{}}
+    \toprule
+    \textbf{Modelo} & \textbf{Opacidad} & \textbf{Escala} & \textbf{Daño} & \textbf{¿Arma?} \\
+    \midrule
+    {\color{uadyazul}\faCreditCard}\hspace{0.4em}Scoring de crédito & \uncover<2->{\si} & \uncover<2->{\si} & \uncover<2->{\si} & \uncover<2->{\alert{Puede serlo}} \\
+    {\color{uadyazul}\faFilm}\hspace{0.4em}Recomendador de Netflix & \uncover<2->{\si} & \uncover<2->{\si} & \uncover<2->{\no} & \uncover<2->{No} \\
+    {\color{uadyazul}\faFile*}\hspace{0.4em}Filtro automático de CV & \uncover<2->{\si} & \uncover<2->{\si} & \uncover<2->{\si} & \uncover<2->{\alert{Puede serlo}} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.5em}
+  \begin{center}
+    \only<1>{\nota{5 minutos en el chat: ¿qué rasgos tiene cada uno?}}%
+    \only<2>{\nota{Netflix es opaco y enorme, pero no hace daño: le faltan los tres juntos.}}
+  \end{center}
+  % NOTA: Primero se ven los tres modelos y contestan en el chat; con el siguiente clic
+  % aparecen las respuestas.
+  % Netflix: nadie ve cómo funciona su modelo (opaco) y lo usan cientos de millones
+  % (escala), pero si te recomienda una mala película la cambias y ya: no hay daño. Tiene
+  % dos rasgos y no es un arma; por eso sirve para enseñar que hacen falta los tres.
+  % Crédito y CV: son opacos si no te dicen por qué te rechazaron, se aplican a miles y te
+  % pueden dejar sin crédito o sin trabajo. «Puede serlo» porque deja de ser un arma si te
+  % explican el rechazo y puedes pedir que lo revise una persona. Eso es justo lo que pide la
+  % ley (bloque 3, art. 26). No hay respuesta única: lo importante es que argumenten con los
+  % tres rasgos.
+\end{frame}
+
+\begin{frame}{Cierre del bloque}
+  \ideacentral{No todo modelo es un arma:\\hacen falta los tres rasgos juntos.}
+\end{frame}
+
+% =====================================================================
+\section{Sesgo y privacidad}
+% =====================================================================
+
+\begin{frame}{Tres preguntas para encontrar el sesgo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faUsers}\par\vspace{0.5em}
+      \textbf{¿Quién falta\\en mis datos?}\par\vspace{0.4em}
+      \nota{Al revisar los datos}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faUserSecret}\par\vspace{0.5em}
+      \textbf{¿Alguna columna\\delata algo sensible?}\par\vspace{0.4em}
+      \nota{Al preparar los datos}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faBalanceScale}\par\vspace{0.5em}
+      \textbf{¿Funciona igual\\para todos?}\par\vspace{0.4em}
+      \nota{Al evaluar el resultado}
+    \end{column}
+  \end{columns}
+  \vspace{1.5em}
+  \begin{center}\nota{Las dos primeras son las preguntas 3 y 4 del checklist de hoy.}\end{center}
+  % NOTA: Provost y Fawcett, cap. 14. En lugar de recorrer las seis fases de CRISP-DM, tres
+  % preguntas que caben en la cabeza. Abajo de cada una, la fase en la que se hace (comprensión
+  % de los datos, preparación y evaluación), por si quieren ubicarla en el ciclo.
+\end{frame}
+
+\begin{frame}{¿Quién falta en mis datos?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{56}{60}\selectfont\faCreditCard}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Un banco entrena su modelo con los clientes \textbf{a los que sí les prestó}
+        \item A quienes rechazó nunca los vio pagar o no pagar
+        \item El modelo aprende que «los de siempre» son buenos clientes y \alert{repite el pasado}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Sesgo histórico o de muestreo: los datos reflejan decisiones pasadas, no la
+  % realidad completa. En sus proyectos: ¿qué países, años, regiones o personas no están en
+  % su dataset? Con Gapminder, por ejemplo, faltan países con pocos datos.
+\end{frame}
+
+\begin{frame}{¿Qué es un proxy?}
+  \begin{center}
+    \begin{beamercolorbox}[wd=0.82\textwidth,sep=0.9em,rounded=true]{block body}
+      \centering\large Una variable que \alert{lleva la información de otra}\\aunque no se llame igual.
+    \end{beamercolorbox}
+  \end{center}
+  \vspace{0.8em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faBriefcase}\hspace{0.4em}\textbf{Amazon, 2018}\par\vspace{0.3em}
+      \small Quitaron el género de los CV, pero el modelo castigaba la palabra «women's» (como en «club de ajedrez de mujeres»).
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faMapMarker*}\hspace{0.4em}\textbf{Código postal}\par\vspace{0.3em}
+      \small No dice tu nivel socioeconómico ni tu origen, pero en muchas ciudades \textbf{los delata}.
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+  \begin{center}Quitar la columna sensible \alert{no basta} si otra la trae de vuelta.\end{center}
+  % NOTA: Usar el código postal no es «más sano» que usar el nivel socioeconómico: es lo
+  % mismo, pero escondido. Ese es el problema del proxy: el modelo discrimina y nadie lo nota
+  % porque la columna «prohibida» ya no está.
+  % Amazon: un modelo para filtrar CV, entrenado con 10 años de solicitudes que eran en su
+  % mayoría de hombres, aprendió a castigar señales de que la persona era mujer. Amazon lo
+  % abandonó (lo reportó Reuters en 2018).
+  % Pregunta rápida: «¿qué columna de su dataset podría delatar algo sensible?». Con datos
+  % agregados por país, casi nunca.
+\end{frame}
+
+\begin{frame}{¿Funciona igual para todos?}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=0.042cm]
+    \draw[lineagris] (0,0) -- (9.2,0);
+    \foreach \x/\v/\n/\c in {1.2/90/Total/uadyazul, 4.4/93/Grupo A/uadyazul, 7.6/60/Grupo B/beni}{
+      \fill[\c] (\x-0.75,0) rectangle (\x+0.75,\v);
+      \node[above, font=\bfseries, text=\c] at (\x,\v) {\v\,\%};
+      \node[below, font=\small, text=tinta] at (\x,0) {\n};
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.3em}
+  \begin{center}Exactitud del mismo modelo. \alert{El 90 \% no dice que falla con el grupo B.}\end{center}
+  % NOTA: Si el grupo B es pequeño, casi no mueve el promedio total. Por eso el error se
+  % mide por grupo. Cifras ilustrativas y coherentes: si el grupo B es el 10 % de los casos,
+  % 0.9 × 93 + 0.1 × 60 ≈ 90. Para su dashboard: además del promedio general, mirar el
+  % resultado por grupo (región, área, continente), como en las tablas dinámicas.
+\end{frame}
+
+\begin{frame}{Ahora, la privacidad}
+  \ideacentral{Quitar el nombre\\no es anonimizar.}
+\end{frame}
+
+\begin{frame}{¿Recuerdan su formulario de la sesión 5?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item No pedimos \textbf{nombre} ni \textbf{correo}
+        \item 30 respuestas, «anónimas»
+        \item Seis preguntas sobre su trabajo y el café
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.7em,rounded=true]{block body}
+        \small\ttfamily
+        Municipio\\
+        Experiencia\\
+        Área\\
+        Herramienta\\
+        Dominio de Excel\\
+        Tazas de café
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vspace{1em}
+  \begin{center}\alert{¿Qué combinación de columnas identificaría a alguien del grupo?}\end{center}
+  % NOTA: Pregunta para el chat antes de pasar a la siguiente diapositiva. En la sesión 5 se
+  % dijo que la privacidad se cuida desde el diseño y que lo retomaríamos hoy: aquí es.
+  % Datos: sesion_6/datos/formulario-limpio.csv. No mostrar filas individuales en pantalla.
+\end{frame}
+
+\begin{frame}{Cuántas personas quedan únicas}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=0.1cm]
+    \draw[lineagris] (0,0) -- (12.4,0);
+    \draw[dashed, grisuave] (0,30) -- (12.4,30) node[right, font=\scriptsize] {30 personas};
+    \foreach \x/\v/\n/\c in {1.5/0/{Municipio}/uadyazul, 4.5/7/{Municipio\\+ experiencia}/uadyazul,
+                             7.5/22/{Municipio\\+ experiencia\\+ área}/beni, 10.5/30/{Las seis\\columnas}/beni}{
+      \fill[\c] (\x-0.9,0) rectangle (\x+0.9,\v);
+      \node[above, font=\bfseries, text=\c] at (\x,\v) {\v};
+      \node[below, font=\small, text=tinta, align=center, anchor=north] at (\x,-0.8) {\n};
+    }
+  \end{tikzpicture}
+  \end{center}
+  \nota{Personas cuya combinación de respuestas no comparte nadie más del grupo.}
+  % NOTA: Con una sola columna nadie es único (hay 22 de Mérida). Con dos, 7 personas ya se
+  % distinguen. Con tres columnas, 22 de 30. Con las seis, las 30. Además, la marca temporal
+  % sola identifica a todos: quien estaba a su lado sabe a qué hora contestó. Mensaje: cada
+  % columna parece inofensiva; el problema es la combinación.
+\end{frame}
+
+\begin{frame}{¿Y si agrupamos?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Experiencia en rangos: 0--5, 6--10, 11 o más
+        \item Municipio: Mérida u otro
+        \item Las mismas tres columnas
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}\centering
+      {\fontsize{40}{44}\selectfont\bfseries\color{beni}22}
+      \hspace{0.3em}{\Large\color{uadydorado}\faArrowRight}\hspace{0.3em}
+      {\fontsize{40}{44}\selectfont\bfseries\color{uadyazul}8}\par\vspace{0.5em}
+      \nota{personas únicas}
+    \end{column}
+  \end{columns}
+  \vspace{1em}
+  \begin{center}Agrupar \textbf{ayuda}, pero \alert{no resuelve} por sí solo.\end{center}
+  % NOTA: Agrupar (generalizar) y quitar columnas que no se necesitan son las dos defensas
+  % más simples. Con 30 personas es difícil esconder a alguien; con 30 mil, mucho más fácil.
+\end{frame}
+
+\begin{frame}{Pasa también con millones de datos}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{56}{60}\selectfont\faFilm}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item 2006: Netflix publica calificaciones de medio millón de usuarios, \textbf{sin nombres}, para un concurso
+        \item Unos investigadores las \textbf{cruzan} con reseñas públicas de IMDb
+        \item Con pocas películas calificadas basta para \alert{reconocer a una persona}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Netflix Prize (2006-2009). Narayanan y Shmatikov (2008) mostraron que con unas
+  % cuantas calificaciones y sus fechas aproximadas se podía identificar a usuarios que
+  % también reseñaban en IMDb con su nombre. Las películas que alguien ve pueden revelar
+  % preferencias políticas o sexuales, que son datos sensibles. Netflix canceló la segunda
+  % edición del concurso tras una demanda.
+\end{frame}
+
+\begin{frame}{Pregunta para tu proyecto}
+  \ideacentral{¿Qué tres columnas de tu dataset\\podrían identificar a alguien?}
+  % NOTA: Si su dataset es agregado (por país, por estado, por año), la respuesta honesta es
+  % «ninguna»: no hay personas en las filas. Que lo digan así; es una buena respuesta.
+\end{frame}
+
+% =====================================================================
+\section{Lo que dice la ley}
+% =====================================================================
+
+\begin{frame}{Una pregunta}
+  \ideacentral{Si mañana un cliente te pide sus datos,\\¿cuántos días tienes para contestarle?}
+  \pause
+  \begin{center}
+    {\fontsize{40}{44}\selectfont\bfseries\color{doradotexto}20}\hspace{0.5em}{\large días hábiles}\par
+    \nota{Artículo 31}
+  \end{center}
+  % NOTA: Dejar que respondan en el chat antes de revelar. Son 20 días hábiles (art. 2,
+  % fr. VIII define «días» como hábiles) desde que se recibe la solicitud; si procede, hay
+  % 15 días más para hacerlo efectivo. Ambos plazos se pueden ampliar una sola vez.
+\end{frame}
+
+\begin{frame}{Una ley nueva}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{56}{60}\selectfont\faBalanceScale}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item \textbf{Ley Federal de Protección de Datos Personales en Posesión de los Particulares}
+        \item Publicada en el DOF el \textbf{20 de marzo de 2025}; vigente desde el día siguiente
+        \item Sustituye a la ley de 2010
+        \item La autoridad ya no es el INAI: es la \alert{Secretaría Anticorrupción y Buen Gobierno}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Aplica a particulares (empresas y personas) que tratan datos personales; al
+  % gobierno le aplica otra ley (la Ley General para sujetos obligados). La autoridad está en
+  % el art. 2, fr. XV. La abrogación de la ley de 2010, en el transitorio Segundo.
+  % Excepción útil (art. 1, fr. II): si recabas datos para uso exclusivamente personal, sin
+  % divulgarlos ni usarlos comercialmente, la ley no aplica.
+\end{frame}
+
+\begin{frame}{¿Qué es un dato personal?}
+  \begin{center}
+    \begin{beamercolorbox}[wd=0.82\textwidth,sep=0.9em,rounded=true]{block body}
+      \centering\large Cualquier información sobre una persona \textbf{identificada}\\o \alert{identificable}, directa o indirectamente.
+    \end{beamercolorbox}
+    \nota{Artículo 2, fracción V}
+  \end{center}
+  \vspace{1em}
+  \begin{center}
+    {\color{uadydorado}\faArrowRight}\hspace{0.4em}Su formulario no tenía nombres, pero 22 de 30 eran \textbf{identificables}.
+  \end{center}
+  % NOTA: «Identificable» es la palabra clave y conecta con el bloque anterior. La ley también
+  % define la «disociación» (art. 2, fr. IX): que los datos no permitan identificar a nadie
+  % «por su estructura, contenido o grado de desagregación». Justo lo que vimos con el
+  % formulario: quitar el nombre no basta.
+\end{frame}
+
+\begin{frame}{Dato sensible}
+  \articulo{\faUserShield}{Dato sensible}{Art. 2, fr. VI}
+    {Los datos más íntimos, o los que pueden llevar a \alert{discriminación} o a un riesgo grave.}
+    {\begin{itemize}\setlength{\itemsep}{0.3em}
+      \item Origen racial o étnico, salud, información genética
+      \item Creencias religiosas, opiniones políticas, preferencia sexual
+    \end{itemize}}
+  % NOTA: La lista es enunciativa, no limitativa: puede haber otros. Un dataset de salud,
+  % aunque sea de una clínica pequeña, entra aquí. Con estas dos definiciones (dato personal y
+  % dato sensible) ya saben si la ley les aplica; lo que sigue es qué les pide.
+\end{frame}
+
+\begin{frame}{Lo que te pide la ley, en tres momentos}
+  \begin{center}
+  \begin{tikzpicture}[
+      mom/.style={rounded corners=5pt, fill=uadyazul, text=white, font=\small\bfseries,
+        minimum width=4cm, minimum height=0.9cm, align=center},
+      lista/.style={font=\small, text width=3.9cm, align=left, anchor=north}]
+    \node[mom] (a) at (0,0)   {{\faFileSignature}\hspace{0.4em}Antes de recabar};
+    \node[mom] (b) at (4.6,0) {{\faCogs}\hspace{0.4em}Mientras los usas};
+    \node[mom] (c) at (9.2,0) {{\faHandPaper}\hspace{0.4em}Cuando la persona pide};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+    \node[lista] at (0,-0.75) {\textbullet\ Aviso de privacidad\\\hspace{0.8em}\nota{arts. 14 a 16}\\[3pt]
+                               \textbullet\ Consentimiento\\\hspace{0.8em}\nota{arts. 7 y 8}};
+    \node[lista] at (4.6,-0.75) {\textbullet\ Solo lo necesario\\\hspace{0.8em}\nota{art. 12}\\[3pt]
+                                 \textbullet\ Protegerlos\\\hspace{0.8em}\nota{art. 18}\\[3pt]
+                                 \textbullet\ Avisar si hay una fuga\\\hspace{0.8em}\nota{art. 19}};
+    \node[lista] at (9.2,-0.75) {\textbullet\ Derechos ARCO\\\hspace{0.8em}\nota{arts. 21 a 31}\\[3pt]
+                                 \textbullet\ Oponerse a decisiones automatizadas\\\hspace{0.8em}\nota{art. 26, fr. II}};
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Es el mapa del bloque: las diapositivas que siguen van en este orden, una por
+  % tema. Si falta tiempo, quedarse en este mapa y saltar directo a «Decisiones
+  % automatizadas», que es la más importante para ellos.
+\end{frame}
+
+\begin{frame}{Antes de recabar: aviso de privacidad}
+  \articulo{\faFile*}{Aviso de privacidad}{Arts. 14 a 16}
+    {Informar a la persona que vas a tratar sus datos y \alert{cómo}.}
+    {\begin{itemize}\setlength{\itemsep}{0.3em}
+      \item Quién eres, qué datos usas (y cuáles son sensibles) y para qué
+      \item Cómo puede limitar su uso y ejercer sus derechos ARCO
+    \end{itemize}}
+  % NOTA: El contenido mínimo está en el art. 15. Si los datos se recaban por internet basta
+  % un aviso simplificado con liga al aviso completo (art. 16, fr. II). Si quieres usar los
+  % datos para otra finalidad, necesitas un nuevo consentimiento (art. 11).
+\end{frame}
+
+\begin{frame}{Antes de recabar: consentimiento}
+  \begin{center}
+  \begin{tikzpicture}[nivel/.style={rounded corners=5pt, text width=3.6cm, minimum height=2.5cm,
+      align=center, font=\small, inner sep=6pt}]
+    \node[nivel, fill=azulclaro] (t) at (0,0) {{\bfseries Tácito}\\[4pt]Se puso el aviso y la persona no se opuso\\[4pt]\nota{Regla general}};
+    \node[nivel, fill=doradoclaro] (e) at (4.4,0) {{\bfseries Expreso}\\[4pt]Lo dice o lo marca de forma clara\\[4pt]\nota{Datos financieros o patrimoniales}};
+    \node[nivel, fill=uadyazul, text=white] (s) at (8.8,0) {{\bfseries Expreso y por escrito}\\[4pt]Con firma autógrafa o electrónica\\[4pt]{\scriptsize\color{doradoclaro}Datos sensibles}};
+    \draw[flecha] (t) -- (e);
+    \draw[flecha] (e) -- (s);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}\nota{Artículos 7 y 8. Sin consentimiento: fuentes de acceso público y datos disociados (art. 9).}\end{center}
+  % NOTA: El art. 9 trae las excepciones; las dos que les importan a ellos son la fr. II
+  % (fuentes de acceso público) y la fr. III (datos disociados). Por eso sus proyectos con
+  % datos públicos agregados no necesitan pedir consentimiento.
+\end{frame}
+
+\begin{frame}{Mientras los usas: solo lo necesario}
+  \articulo{\faFilter}{Minimización}{Art. 12}
+    {Tratar solo los datos \alert{necesarios, adecuados y relevantes} para la finalidad.}
+    {\begin{itemize}\setlength{\itemsep}{0.3em}
+      \item ¿Necesitas el municipio para tu pregunta? Si no, no lo pidas
+      \item Los sensibles, el menor tiempo posible
+    \end{itemize}}
+  % NOTA: Es la defensa más barata: una columna que no recabas no se puede filtrar ni
+  % cruzar. En el formulario, ¿necesitábamos el municipio para hablar de café? Para la clase
+  % de Excel sí (era el ejemplo de limpieza); para un estudio real, quizá no.
+\end{frame}
+
+\begin{frame}{Mientras los usas: protegerlos y avisar}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faLock}\hspace{0.4em}\textbf{Seguridad} \nota{(art. 18)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Medidas administrativas, técnicas y físicas
+        \item Según el riesgo y la sensibilidad de los datos
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{beni}\faExclamationTriangle}\hspace{0.4em}\textbf{Vulneraciones} \nota{(art. 19)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Si una falla afecta de forma significativa a las personas\ldots
+        \item \ldots hay que \alert{avisarles de inmediato}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Ejemplos cotidianos de medidas: contraseña en el archivo, no mandarlo por correo
+  % personal, no subirlo a un repositorio público, borrar copias que ya no se usan. Además,
+  % el art. 20 obliga a que todos los que intervienen en el tratamiento guarden
+  % confidencialidad, incluso después de terminar la relación.
+\end{frame}
+
+\begin{frame}{Cuando la persona pide: derechos ARCO}
+  \begin{center}
+  \begin{tikzpicture}[letra/.style={circle, fill=uadyazul, text=white, font=\Large\bfseries,
+      minimum size=1.3cm}, desc/.style={font=\small, align=center, text width=2.8cm}]
+    \foreach \l/\t/\a [count=\i] in {A/{Acceso\\a tus datos}/22, R/{Rectificación\\si están mal}/23,
+                                     C/{Cancelación\\para que los borren}/24, O/{Oposición\\a que los usen}/26}{
+      \node[letra] (l\i) at (\i*3.3,0) {\l};
+      \node[desc, below=0.3cm of l\i] {\t\\[2pt]\nota{Art. \a}};
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}Respuesta en máximo \alert{20 días hábiles} \nota{(art. 31)}\end{center}
+  % NOTA: Para un analista, lo práctico: si tu base no permite encontrar y borrar los datos
+  % de una persona, no podrás cumplir con la C. Los datos deben guardarse de forma que se
+  % puedan ejercer estos derechos «sin dilación» (art. 21).
+\end{frame}
+
+\begin{frame}{Cuando la persona pide: decisiones automatizadas}
+  \articulo{\faRobot}{Sin intervención humana}{Art. 26, fr. II}
+    {Si un modelo te evalúa \textbf{solo}, sin que una persona revise, y eso te afecta, te puedes \alert{oponer}.}
+    {\begin{itemize}\setlength{\itemsep}{0.3em}
+      \item Ejemplo: un sistema rechaza tu crédito en automático y nadie revisa el caso
+      \item Aplica si predice tu rendimiento profesional, situación económica, salud o comportamiento
+    \end{itemize}}
+  % NOTA: Es la diapositiva más importante del bloque. «Sin intervención humana» quiere decir
+  % que la decisión se aplica tal como la da el modelo, sin que una persona la revise antes.
+  % La ley no prohíbe usar modelos: da a la persona el derecho de oponerse a que la evalúen
+  % así cuando le produce efectos jurídicos no deseados o le afecta de forma significativa.
+  % La ley menciona rendimiento profesional, situación económica, estado de salud,
+  % preferencias sexuales, fiabilidad o comportamiento. No procede si el tratamiento es
+  % necesario para cumplir una obligación legal del responsable.
+\end{frame}
+
+\begin{frame}{Si tu modelo decide sobre personas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faCommentDots}\par\vspace{0.5em}
+      \textbf{Explica}\par\vspace{0.3em}
+      \nota{Razones del resultado: «se rechazó por\ldots»}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faUserCheck}\par\vspace{0.5em}
+      \textbf{Una persona revisa}\par\vspace{0.3em}
+      \nota{Sobre todo los casos que afectan: rechazos, bajas}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faRedo}\par\vspace{0.5em}
+      \textbf{Se puede apelar}\par\vspace{0.3em}
+      \nota{Un canal para pedir que se revise el caso}
+    \end{column}
+  \end{columns}
+  \vspace{1.5em}
+  \begin{center}El modelo \textbf{recomienda}; una persona \alert{decide} y responde.\end{center}
+  % NOTA: Las tres piezas van juntas. Las razones del rechazo atacan la opacidad y hacen
+  % posibles las otras dos: el revisor sabe qué mirar y la persona sabe qué contestar. Pero
+  % las razones solas no bastan para el art. 26: si nadie revisa y no hay forma de pedir una
+  % revisión, la decisión sigue siendo automática.
+  % Ejemplo propio (opcional): el modelo de crédito con «razones de rechazo».
+\end{frame}
+
+\begin{frame}{La respuesta legal a la opacidad}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.44\textwidth}\centering
+      {\color{beni}\LARGE\faEyeSlash}\par\vspace{0.4em}
+      \textbf{O'Neil}\par
+      \nota{El afectado no puede ver ni apelar el modelo}
+    \end{column}
+    \begin{column}{0.08\textwidth}\centering
+      {\color{uadydorado}\Large\faArrowRight}
+    \end{column}
+    \begin{column}{0.44\textwidth}\centering
+      {\color{matcha}\LARGE\faUserCheck}\par\vspace{0.4em}
+      \textbf{Art. 26, fr. II}\par
+      \nota{Si un modelo decide sin intervención humana, la persona se puede oponer}
+    \end{column}
+  \end{columns}
+  \vspace{1.2em}
+  \begin{center}Sarah Wysocki habría podido pedir que \alert{una persona revisara su caso}.\end{center}
+  % NOTA: Con matices: la ley mexicana aplica a particulares, y el caso de Wysocki era en
+  % EE. UU. y en una escuela pública. La idea es el puente: lo que O'Neil pedía como ética,
+  % aquí ya es un derecho.
+\end{frame}
+
+\begin{frame}{Ejercicio: ¿tiene datos personales?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faChartBar}\par\vspace{0.4em}
+      \textbf{INEGI agregado}\par
+      \nota{Población por municipio}\par\vspace{0.6em}
+      \pause
+      \si\ \textbf{No}\par
+      \nota{No hay personas en las filas}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faTable}\par\vspace{0.4em}
+      \textbf{Microdatos del INEGI}\par
+      \nota{Una fila por persona encuestada}\par\vspace{0.6em}
+      {\color{doradotexto}\faExclamationTriangle}\ \textbf{Disociados}\par
+      \nota{Públicos, pero cuidado al cruzarlos}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faAddressCard}\par\vspace{0.4em}
+      \textbf{Clientes de tu trabajo}\par
+      \nota{Nombre, teléfono, compras}\par\vspace{0.6em}
+      \no\ \textbf{Sí}\par
+      \nota{Aviso, finalidad, minimizar y confidencialidad}
+    \end{column}
+  \end{columns}
+  % NOTA: 5 minutos en el chat antes de revelar. Microdatos: el INEGI ya los disocia y son
+  % fuente pública (art. 9, fr. II y III), pero si los cruzas con otra base podrías
+  % reidentificar a alguien, como en el formulario. Base de clientes: quien responde ante la
+  % ley es la empresa (el «responsable»). Para usarla en su proyecto necesitarían permiso, que
+  % el uso sea compatible con el aviso de privacidad, quitar lo que no necesitan y guardar
+  % confidencialidad (art. 20). Para el diplomado, mejor no usarla.
+\end{frame}
+
+% =====================================================================
+\section{Del principio al papel}
+% =====================================================================
+
+\begin{frame}{Una última pregunta}
+  \ideacentral{Si mañana alguien te pregunta cómo cuidaste\\los datos de tu proyecto, ¿qué le enseñas?}
+  % NOTA: La respuesta es: documentos. Lo ético se vuelve real cuando queda por escrito.
+\end{frame}
+
+\begin{frame}{El kit de documentos}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.3}\footnotesize
+  \begin{tabular}{@{}l P{4.4cm} l l@{}}
+    \toprule
+    \textbf{Documento} & \textbf{Para qué} & \textbf{¿Obligatorio?} & \textbf{Cuándo} \\
+    \midrule
+    Aviso de privacidad & Decir qué haces con los datos & \alert{Sí} \nota{(14 a 16)} & Antes de recabar \\
+    Consentimiento & Dejar constancia de la autorización & \alert{Según el dato} \nota{(7 y 8)} & Antes de recabar \\
+    \midrule
+    Checklist ético & Quién sale perjudicado y cómo se evita & Buena práctica & Negocio \\
+    Ficha de datos & Origen, quién falta, sesgos, usos & Buena práctica & Datos \\
+    Ficha del dashboard & Uso previsto, límites, por grupo & Buena práctica & Evaluación \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \nota{Los que tienen artículo son obligación; los demás te protegen a ti y a tu cliente.}
+  % NOTA: Arriba, lo que pide la ley si recabas datos personales. Abajo, buena práctica; la
+  % ficha de datos viene de Gebru et al. («Datasheets for Datasets») y la del modelo de
+  % Mitchell et al. («Model Cards»). Las fases son de CRISP-DM.
+  % Si alguien pregunta por otros documentos que existen en empresas:
+  %   - Acuerdo de confidencialidad con terceros (consultores, proveedores): ayuda a cumplir
+  %     el art. 20, que obliga a guardar confidencialidad.
+  %   - Plan ante vulneraciones: quién avisa, a quién y en qué plazo (art. 19).
+  %   - Política de conservación y borrado: cuánto tiempo se guardan los datos (arts. 10 y 12).
+\end{frame}
+
+\begin{frame}{Para tu proyecto aplican tres}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faClipboardCheck}\par\vspace{0.4em}
+      \textbf{Checklist}\par
+      \nota{8 preguntas, sí o no}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faDatabase}\par\vspace{0.4em}
+      \textbf{Ficha de datos}\par
+      \nota{5 líneas}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faChartBar}\par\vspace{0.4em}
+      \textbf{Ficha del dashboard}\par
+      \nota{2 o 3 líneas en el README}
+    \end{column}
+  \end{columns}
+  \vspace{1.5em}
+  \begin{center}
+    Con datos públicos agregados \textbf{no} necesitas aviso ni consentimiento,\\pero sí debes saber \alert{explicar por qué}.
+  \end{center}
+  % NOTA: La ficha del dashboard puede ser una línea en la sección «Dashboard» del README:
+  % para qué sirve, para qué no y una limitación.
+\end{frame}
+
+\begin{frame}{El checklist}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.5em}\small
+        \item ¿Tiene datos personales? ¿Y sensibles?
+        \item ¿Se podría reidentificar a alguien cruzando columnas?
+        \item ¿Qué grupos están sub o sobrerrepresentados?
+        \item ¿Alguna variable es proxy de un atributo sensible?
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{enumerate}\setcounter{enumi}{4}\setlength{\itemsep}{0.5em}\small
+        \item ¿Quién podría salir perjudicado por una decisión tomada con mi dashboard?
+        \item ¿Podría explicarle el resultado a esa persona?
+        \item Si se automatizara, ¿a cuántas personas afectaría?
+        \item ¿Habría forma de corregir un error o apelar?
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  % NOTA: Las preguntas 1 y 2 son del bloque de privacidad y la ley; la 3 y la 4, del sesgo;
+  % de la 5 a la 8, los tres rasgos de O'Neil (daño, opacidad, escala y apelación).
+\end{frame}
+
+\begin{frame}{En vivo: el checklist del formulario}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.22}\footnotesize
+  \begin{tabular}{@{}c P{3.4cm} c P{7.6cm}@{}}
+    \toprule
+    & \textbf{Pregunta} & & \textbf{En una línea} \\
+    \midrule
+    1 & ¿Datos personales? & \si & Sin nombres, pero 22 de 30 son identificables. Sensibles, no \\
+    2 & ¿Reidentificar? & \si & Municipio + experiencia + área \\
+    3 & ¿Representación? & \si & Mérida son 22 de 30; Gobierno y Comercio, 2 cada uno \\
+    4 & ¿Proxy? & \no & No se usa para decidir sobre nadie \\
+    5 & ¿Perjudicados? & \no & Nadie, salvo que se usara para calificar a alguien por su dominio de Excel \\
+    6 & ¿Explicable? & \si & Son conteos y promedios \\
+    7 & ¿Escala? & & 30 personas \\
+    8 & ¿Apelar? & \no & Es anónimo: nadie puede corregir su respuesta \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Llenarlo en voz alta, pregunta por pregunta, antes de mostrar esta diapositiva (o
+  % mostrarla como respaldo). La 8 es curiosa: el anonimato protege, pero impide corregir.
+  % Las respuestas «no» de la 4 y la 5 son buenas respuestas siempre que se expliquen.
+\end{frame}
+
+\begin{frame}{En vivo: la ficha de datos del formulario}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item[{\color{uadyazul}\faCalendar*}] \textbf{Origen y periodo:} formulario del grupo, 21 de noviembre de 2026, 30 respuestas
+    \item[{\color{uadyazul}\faUserSecret}] \textbf{Datos personales:} sin nombres, pero municipio, experiencia y área identifican a casi todos
+    \item[{\color{uadyazul}\faUsers}] \textbf{Quién falta:} quien no contestó; casi todos son de Mérida
+    \item[{\color{uadyazul}\faBalanceScale}] \textbf{Sesgo conocido:} el dominio de Excel es una autoevaluación
+    \item[{\color{beni}\faBan}] \textbf{No usarlo para:} evaluar a personas del grupo ni publicarlo con esas tres columnas
+  \end{itemize}
+  % NOTA: Esta es la Parte 3 de la tarea, hecha con nuestro ejemplo. Cinco líneas bastan.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Un modelo hace daño cuando es opaco, se aplica a gran escala y afecta vidas.
+    \item El sesgo se encuentra con tres preguntas (quién falta, qué columna delata algo, si funciona igual para todos), y quitar el nombre no anonimiza.
+    \item La nueva LFPDPPP pide aviso, consentimiento, minimización y derechos ARCO; lo ético se vuelve real cuando queda por escrito.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/12-etica.md}
+    \item \textbf{Parte 1 · Checklist} de 8 preguntas aplicado a tu proyecto: sí o no y una línea
+    \item \textbf{Parte 2 · Un caso de O'Neil} (media cuartilla): su opacidad, escala y daño, y un cambio que lo haría menos dañino
+    \item \textbf{Parte 3 · Ficha de datos} de tu dataset en 5 líneas
+    \item Con esto llenas la sección «Consideraciones éticas» de tu README
+  \end{portafolio}
+  % NOTA: No necesitan el libro: los casos están resumidos en la siguiente diapositiva. Para
+  % la Parte 2, si quieren profundizar, pueden buscar el nombre del caso en internet.
+\end{frame}
+
+\begin{frame}{Casos de O'Neil para la Parte 2}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \caso{\faChalkboardTeacher}{Maestros en Washington D. C.}{Un modelo calificaba a los maestros por el avance de sus alumnos. Despidió a cientos sin explicarles su puntaje.}
+      \vspace{0.4em}
+      \caso{\faBriefcase}{Tests de personalidad}{Tiendas filtraban solicitantes con un test en línea. Kyle Behm fue rechazado en varias sin saber por qué.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \caso{\faGavel}{Reincidencia (LSI-R)}{Un cuestionario estima si una persona presa volverá a delinquir. Pregunta por su barrio y su familia, e influye en su sentencia.}
+      \vspace{0.4em}
+      \caso{\faMapMarker*}{Vigilancia predictiva}{Un programa dice a la policía dónde patrullar. Más patrullas registran más faltas, y el modelo «confirma» el peligro.}
+    \end{column}
+  \end{columns}
+  % NOTA: Introducción (maestros), cap. 1 (LSI-R), cap. 5 (vigilancia predictiva, PredPol)
+  % y cap. 6 (Kyle Behm: el test de personalidad captaba su historial de salud mental, y lo
+  % rechazaron en varias tiendas que usaban el mismo proveedor). Pueden elegir
+  % otro caso del libro si lo conocen.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{O'Neil, \emph{Armas de destrucción matemática}}
+    \lectura{Provost y Fawcett, \emph{Data Science for Business}}
+    \lectura{Ley Federal de Protección de Datos Personales en Posesión de los Particulares (DOF, 20 de marzo de 2025)}
+    \lectura{Gebru et al., \emph{Datasheets for Datasets}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

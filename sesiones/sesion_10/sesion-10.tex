@@ -1,0 +1,722 @@
+% =====================================================================
+%  Sesión 10 · Introducción a Power BI
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, sábado 11:00-13:00):
+%   0:00-0:15  ¿Para qué una herramienta de BI?
+%   0:15-0:25  Conocer Power BI Desktop
+%   0:25-0:45  Cargar y revisar los datos (demo)
+%   0:45-1:35  Del storyboard a los visuales (demo, cuadro por cuadro)
+%   1:35-1:45  Cierre
+%   1:45-2:00  Cuestionario en Moodle
+% NOTA: Datos: sesion_10/datos/gapminder.csv = el de la sesión 8 con una columna nueva,
+%   «Subregión»: «Sur de África» (Botsuana, Lesoto, Namibia, Sudáfrica, Suazilandia, Zambia
+%   y Zimbabue), «Resto de África» y, fuera de África, el nombre del continente.
+%   1704 filas y 7 columnas. Compartirlo en el chat al empezar.
+% NOTA: Todo se hace en un solo archivo, gapminder.pbix. Hoy se arma la página «Historia»;
+%   el martes (sesión 11) se le agrega la página «Tablero». Que lo guarden bien.
+% NOTA: Antes de la clase: tener Power BI Desktop abierto, el CSV a la mano y, si se puede,
+%   un .pbix terminado de respaldo por si algo falla en vivo. Power BI cambia de interfaz
+%   cada mes: si un nombre de menú no coincide, describirlo por lo que hace.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\title{Introducción a Power BI}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 10}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{28 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center},
+  cuadro/.style={rounded corners=4pt, draw=lineagris, line width=0.9pt, fill=white,
+    minimum width=3.15cm, minimum height=2.5cm},
+  % Maqueta de la interfaz de Power BI
+  zona/.style={draw=lineagris, line width=0.8pt, fill=white, font=\scriptsize, text=grisuave,
+    align=center},
+  zonahoy/.style={draw=uadydorado, line width=1.2pt, fill=doradoclaro, font=\scriptsize\bfseries,
+    text=doradotexto, align=center}}
+
+\newcommand{\menu}[1]{\colorbox{azulclaro}{\strut\footnotesize #1}}
+
+% La ruta del analista: \ruta{primer paso resaltado}{último paso resaltado}
+\newcommand{\ruta}[2]{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave},
+  hoy/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \pgfmathtruncatemacro\dentro{(\i>=#1)*(\i<=#2)}
+    \ifnum\dentro=1
+      \node[paso,hoy] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \else
+      \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \fi
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=lineagris, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \path (p#1.north) -- (p#2.north) node[midway, above=3pt, font=\scriptsize\bfseries,
+        text=doradotexto] {Hoy};
+\end{tikzpicture}
+\end{center}}
+
+% Maqueta de Power BI Desktop: \interfaz{zona resaltada}
+%   zonas: lienzo, vistas, filtros, visualizaciones, datos, ninguna
+\newcommand{\interfaz}[1]{%
+\begin{tikzpicture}
+  \def\z##1{\ifnum\pdfstrcmp{##1}{#1}=0 zonahoy\else zona\fi}
+  \node[zona, minimum width=13.2cm, minimum height=0.7cm, anchor=north west] at (0,0)
+    {Cinta de opciones: \textbf{Inicio}, Insertar, Modelado\ldots};
+  \node[\z{vistas}, minimum width=0.8cm, minimum height=4.6cm, anchor=north west] at (0,-0.8)
+    {\faChartBar\\[0.6em]\faTable\\[0.6em]\faProjectDiagram};
+  \node[\z{lienzo}, minimum width=6.9cm, minimum height=4.1cm, anchor=north west] at (0.9,-0.8)
+    {\Large\faImage[regular]\\[4pt]Lienzo};
+  \node[zona, minimum width=6.9cm, minimum height=0.45cm, anchor=north west] at (0.9,-4.95)
+    {Páginas: Historia \textperiodcentered{} +};
+  \node[\z{filtros}, minimum width=1.7cm, minimum height=4.6cm, anchor=north west] at (7.9,-0.8)
+    {\faFilter\\[4pt]Filtros};
+  \node[\z{visualizaciones}, minimum width=1.75cm, minimum height=4.6cm, anchor=north west] at (9.7,-0.8)
+    {\faChartPie\\[4pt]Visuali-\\zaciones};
+  \node[\z{datos}, minimum width=1.65cm, minimum height=4.6cm, anchor=north west] at (11.55,-0.8)
+    {\faDatabase\\[4pt]Datos};
+\end{tikzpicture}}
+
+% Estilo base de las gráficas (igual que en las sesiones 8 y 9)
+\pgfplotsset{
+  base/.style={tick label style={font=\scriptsize, text=tinta}, label style={font=\scriptsize, text=grisuave},
+    axis line style={grisuave}, tick style={draw=none}, /pgf/number format/1000 sep={,}},
+  cont/.style={base, ybar, bar width=0.9cm, xtick=data, ymin=0, ymax=90, enlarge x limits=0.15,
+    symbolic x coords={Oceanía,Europa,América,Asia,África}, xtick={Oceanía,Europa,América,Asia,África},
+    axis x line*=bottom, hide y axis, nodes near coords,
+    nodes near coords style={font=\scriptsize, text=tinta,
+      /pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/fixed zerofill}},
+  gris/.style={fill=grisuave!45, draw=none, bar shift=0pt},
+  resalta/.style={fill=uadydorado, draw=none, bar shift=0pt},
+  anios/.style={xmin=1952, xmax=2007, xtick={1952,1967,1982,1997,2007},
+    xticklabel style={/pgf/number format/1000 sep={}}, axis x line*=bottom, axis y line*=left,
+    clip=false, every axis plot/.append style={line width=1.2pt, mark=none}}}
+
+% Datos (promedios simples por país, como en las sesiones 8 y 9)
+\newcommand{\datoscontsinafrica}{(América,73.6) (Asia,70.7) (Europa,77.6) (Oceanía,80.7)}
+\newcommand{\sur}{(1952,44.0) (1957,46.5) (1962,48.7) (1967,50.5) (1972,52.7) (1977,55.0) (1982,57.4) (1987,59.0) (1992,58.8) (1997,52.7) (2002,45.6) (2007,45.9)}
+\newcommand{\resto}{(1952,38.4) (1957,40.5) (1962,42.5) (1967,44.5) (1972,46.6) (1977,48.7) (1982,50.7) (1987,52.5) (1992,52.8) (1997,53.8) (2002,54.5) (2007,56.2)}
+
+% Tarjeta de Power BI: \tarjeta{número}{etiqueta}{color del número}
+\newcommand{\tarjeta}[3]{%
+  \begin{tikzpicture}
+    \node[draw=lineagris, line width=0.8pt, fill=white, rounded corners=3pt, minimum width=3.6cm,
+      minimum height=2.3cm, align=center]
+      {{\fontsize{30}{34}\selectfont\bfseries\color{#3}#1}\\[6pt]{\scriptsize\color{grisuave}#2}};
+  \end{tikzpicture}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{10}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Llevar el storyboard a Power BI:\\cargar los datos, revisarlos y construir los primeros visuales.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{¿Para qué una herramienta de BI?}
+% =====================================================================
+
+\begin{frame}{La ruta del analista}
+  \ruta{6}{6}
+  % NOTA: Seguimos en «Comunicar». En la sesión 8 elegimos y limpiamos el gráfico; en la 9
+  % armamos la historia en papel. Hoy la construimos en una herramienta hecha para eso.
+\end{frame}
+
+\begin{frame}{Lo que dejamos en papel}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \x/\etapa/\icono/\texto [count=\i] in {
+        0/Inicio/\faHeartbeat/El mundo ganó 18 años de vida,
+        3.6/Desarrollo/\faChartBar/África va 23 años atrás,
+        7.2/Desarrollo/\faChartLine/El sur cayó 13 años,
+        10.8/Final/\faHandPointRight/Enviar el programa al sur}{
+      \node[cuadro] (q\i) at (\x,0) {};
+      \node[font=\scriptsize\bfseries, text=doradotexto, anchor=north west] at ([shift={(3pt,-3pt)}]q\i.north west) {\i\ \etapa};
+      \node[text=uadyazul] at ([yshift=2pt]q\i.center) {\LARGE\icono};
+      \node[font=\scriptsize, text width=2.8cm, align=center, anchor=south] at ([yshift=4pt]q\i.south) {\texto};
+    }
+    \foreach \i in {1,2,3}{\pgfmathtruncatemacro\j{\i+1}
+      \draw[flecha] (q\i.east) -- (q\j.west);}
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\alert{Hoy lo construimos en Power BI.}\end{center}
+  % NOTA: Es el storyboard del caso de la sesión 9: el comité de la fundación de salud. Al
+  % final de la clase cada cuadro será un visual en una página de Power BI.
+\end{frame}
+
+\begin{frame}{¿Qué es la inteligencia de negocios?}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=2.4cm, minimum height=2.1cm}]
+    \node[c] (a) at (0,0)    {{\color{uadyazul}\Large\faDatabase}\\[4pt]\textbf{Datos}\\{\scriptsize CSV, Excel, bases de datos}};
+    \node[c] (b) at (3.4,0)  {{\color{uadyazul}\Large\faBroom}\\[4pt]\textbf{Preparar}\\{\scriptsize Revisar y limpiar}};
+    \node[c] (c) at (6.8,0)  {{\color{uadyazul}\Large\faChartBar}\\[4pt]\textbf{Visualizar}\\{\scriptsize Informes y tableros}};
+    \node[c, fill=doradoclaro] (d) at (10.2,0) {{\color{doradotexto}\Large\faUsers}\\[4pt]\textbf{Decidir}\\{\scriptsize Quien usa el informe}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+    \draw[flecha] (c) -- (d);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{\termino{Inteligencia de negocios}{business intelligence, BI}: convertir datos en informes que ayudan a decidir.}\end{center}
+  % NOTA: Es la misma ruta que hemos recorrido en Excel. La diferencia es que una herramienta
+  % de BI está hecha para que el informe se actualice solo y lo usen otras personas.
+\end{frame}
+
+\begin{frame}{¿Y Excel?}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    & \textbf{Excel} & \textbf{Power BI} \\
+    \midrule
+    Para qué es & Calcular y explorar & Informar y compartir \\
+    Si llegan datos nuevos & Rehacer pasos a mano & \alert{Actualizar con un clic} \\
+    Quien lo ve & Recibe un archivo & \alert{Filtra y explora por su cuenta} \\
+    Cuántos datos & Hasta un millón de filas & Millones de filas \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{center}\nota{No compiten: muchas veces se explora en Excel y se comunica en Power BI.}\end{center}
+  % NOTA: No se trata de dejar Excel. Lo que aprendieron en las sesiones 5 a 8 sigue
+  % sirviendo: la tabla ordenada, el promedio por grupo, el gráfico limpio. Power BI hace lo
+  % mismo, pero repetible y para otros.
+\end{frame}
+
+\begin{frame}{No es la única}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faChartBar}\par\vspace{0.4em}
+      \textbf{Power BI}\par
+      \nota{Microsoft. La que usaremos.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{grisuave}\LARGE\faChartArea}\par\vspace{0.4em}
+      \textbf{Tableau}\par
+      \nota{Salesforce. Tiene una versión gratuita: Tableau Public.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{grisuave}\LARGE\faGoogle}\par\vspace{0.4em}
+      \textbf{Data Studio}\par
+      \nota{Google. Gratis y en el navegador. De 2022 a 2026 se llamó Looker Studio.}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\alert{Todas hacen lo mismo: conectar datos, construir visuales y compartirlos.}\end{center}
+  % NOTA: Solo para que les suenen los nombres. Lo que aprendan hoy (cargar, revisar,
+  % arrastrar campos, dar formato) se traslada casi igual a cualquiera de las tres. Google
+  % la renombró dos veces: Data Studio → Looker Studio (2022) → Data Studio (abril de 2026).
+  % Muchos tutoriales y videos todavía dicen «Looker Studio»: es la misma herramienta.
+\end{frame}
+
+\begin{frame}{Power BI tiene dos partes}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faDesktop}\hspace{0.4em}\textbf{Power BI Desktop}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Programa gratuito para Windows
+        \item Aquí se \alert{construye} el informe
+        \item Se guarda como archivo \texttt{.pbix}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{grisuave}\faCloud}\hspace{0.4em}\textbf{Servicio de Power BI}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item En el navegador
+        \item Aquí se \textbf{comparte} el informe
+        \item Pide una cuenta de trabajo o escuela
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{En el diplomado usamos solo Desktop. Al portafolio se sube el \texttt{.pbix} con capturas.}\end{center}
+  % NOTA: Publicar requiere licencia y una cuenta institucional; no lo vamos a hacer. Basta
+  % con saber que existe: en las empresas, así se comparte.
+\end{frame}
+
+% =====================================================================
+\section{Conocer Power BI Desktop}
+% =====================================================================
+
+\begin{frame}{La pantalla de Power BI}
+  \begin{center}\interfaz{ninguna}\end{center}
+  % NOTA: Abrir Power BI Desktop → Informe en blanco. Recorrer la pantalla de izquierda a
+  % derecha. Si aparece el aviso de iniciar sesión, se puede cerrar: no hace falta cuenta.
+\end{frame}
+
+\begin{frame}{Tres vistas}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \resizebox{\linewidth}{!}{\interfaz{vistas}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item[{\color{uadyazul}\faChartBar}] \textbf{Informe}: donde se arman los visuales
+        \item[{\color{uadyazul}\faTable}] \textbf{Tabla}: para revisar los datos
+        \item[{\color{uadyazul}\faProjectDiagram}] \textbf{Modelo}: cómo se relacionan las tablas
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: La barra de la izquierda. Hoy usamos Informe y Tabla. Modelo sirve cuando hay
+  % varias tablas (como cuando unimos regiones con BUSCARV en la sesión 6); hoy hay una sola.
+  % En versiones recientes aparece una cuarta vista (consulta DAX): no la usaremos.
+\end{frame}
+
+\begin{frame}{Los tres paneles de la derecha}
+  \begin{center}\resizebox{0.85\linewidth}{!}{\interfaz{visualizaciones}}\end{center}
+  \begin{center}
+  \nota{\textbf{Datos}: las columnas \textperiodcentered{}
+  \textbf{Visualizaciones}: el tipo de gráfico y su formato \textperiodcentered{}
+  \textbf{Filtros}: qué filas entran}
+  \end{center}
+  % NOTA: Se leen de derecha a izquierda: tomo una columna (Datos), la pongo en un gráfico
+  % (Visualizaciones) y decido qué parte de los datos muestro (Filtros).
+\end{frame}
+
+\begin{frame}{Ya conocen la idea}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Tabla dinámica en Excel} & \textbf{Visual en Power BI} \\
+    \midrule
+    Lista de campos & Panel \textbf{Datos} \\
+    Filas & \textbf{Eje X} \\
+    Valores & \textbf{Eje Y} \\
+    Filtros & Panel \textbf{Filtros} \\
+    Gráfico dinámico & El \textbf{visual} en el lienzo \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Es el mismo gesto de la sesión 7: arrastrar campos a casillas. La diferencia es que
+  % en Power BI cada visual tiene su propia «tabla dinámica» por dentro.
+\end{frame}
+
+% =====================================================================
+\section{Cargar y revisar los datos}
+% =====================================================================
+
+\begin{frame}{Cargar el CSV}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \menu{Inicio → Obtener datos → Texto o CSV}
+    \item Elegir \texttt{gapminder.csv}
+    \item En la vista previa: \alert{Transformar datos}, no «Cargar»
+  \end{enumerate}
+  \vfill
+  \begin{center}\nota{«Transformar» abre el editor para revisar antes de cargar.}\end{center}
+  % NOTA: En la vista previa, revisar que el origen diga UTF-8 (65001) y el delimitador
+  % «Coma»; si los acentos salen raros, cambiar el origen del archivo a UTF-8.
+\end{frame}
+
+\begin{frame}{Power Query: revisar antes de servir}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faUtensils}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Es la \textbf{cocina} de Power BI: aquí se limpian los datos
+        \item Cada cambio queda guardado como un \alert{paso}
+        \item Si llegan datos nuevos, los pasos \textbf{se repiten solos}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Mostrar el panel «Pasos aplicados» a la derecha: Origen, Encabezados promovidos,
+  % Tipo cambiado. Es como una receta. En Excel (sesión 5) limpiamos a mano; aquí la
+  % limpieza queda escrita y se repite. Esa es la ventaja principal frente a Excel.
+\end{frame}
+
+\begin{frame}{Revisa el tipo de cada columna}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l c l@{}}
+    \toprule
+    \textbf{Columna} & \textbf{Ícono} & \textbf{Tipo} \\
+    \midrule
+    País, Continente, Subregión & \texttt{A\textsuperscript{B}C} & Texto \\
+    Año, Población & \texttt{123} & Número entero \\
+    Esperanza de vida, PIB per cápita & \texttt{1.2} & Número decimal \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Si un número quedó como texto, no se puede promediar.}\end{center}
+  % NOTA: El ícono está a la izquierda del nombre de cada columna. Power BI los adivina y casi
+  % siempre acierta. Si alguien tiene Windows en español de España, la esperanza de vida
+  % puede salir como 625 en lugar de 62.5: clic derecho en la columna → Cambiar tipo →
+  % Usar configuración regional → Número decimal, Inglés (Estados Unidos).
+\end{frame}
+
+\begin{frame}{La columna nueva: Subregión}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{País} & \textbf{Continente} & \textbf{Subregión} \\
+    \midrule
+    Zimbabue & África & \alert{Sur de África} \\
+    Kenia & África & Resto de África \\
+    México & América & América \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Separa los 7 países del sur que vimos en la sesión 9.}\end{center}
+  % NOTA: Es la única diferencia con el CSV de la sesión 8. Fuera de África repite el
+  % continente para que no quede vacía. Sur de África = Botsuana, Lesoto, Namibia,
+  % Sudáfrica, Suazilandia, Zambia y Zimbabue.
+\end{frame}
+
+\begin{frame}{¿Se cargó lo que esperaba?}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.4cm, minimum height=2.3cm}]
+    \node[c] (a) at (0,0)   {\textbf{Espero}\\[3pt]{\scriptsize 1704 filas y 7 columnas}};
+    \node[c] (b) at (4.5,0) {\textbf{Cargo}\\[3pt]{\scriptsize \menu{Cerrar y aplicar}}};
+    \node[c, fill=doradoclaro] (c) at (9,0) {\textbf{Comparo}\\[3pt]{\scriptsize Vista de \textbf{Tabla}: filas abajo a la izquierda}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{El epiciclo de Peng, otra vez: expectativa, datos y comparar.}\end{center}
+  % NOTA: Lo mismo que hicimos antes de cada cálculo en Excel. 142 países × 12 años = 1704.
+  % Si salen menos, algo se quedó en el camino.
+\end{frame}
+
+% =====================================================================
+\section{Del storyboard a los visuales}
+% =====================================================================
+
+\begin{frame}{Un visual por cuadro}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Cuadro} & \textbf{Gráfico (sesión 8)} & \textbf{Visual en Power BI} \\
+    \midrule
+    1. El mundo ganó 18 años & El número, grande & \textbf{Tarjeta} \\
+    2. África va 23 años atrás & Barras & \textbf{Gráfico de columnas} \\
+    3. El sur cayó 13 años & Líneas & \textbf{Gráfico de líneas} \\
+    4. Enviar el programa al sur & La recomendación & \textbf{Cuadro de texto} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: La chuleta de la sesión 8 decide el gráfico; Power BI solo cambia el nombre.
+  % Primero el storyboard, después la herramienta.
+\end{frame}
+
+\begin{frame}{Cualquier visual, en tres pasos}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.4cm, minimum height=2.3cm}]
+    \node[c] (a) at (0,0)   {{\color{uadyazul}\Large\faChartPie}\\[4pt]\textbf{1. Elegir}\\{\scriptsize el visual en Visualizaciones}};
+    \node[c] (b) at (4.5,0) {{\color{uadyazul}\Large\faHandPointer[regular]}\\[4pt]\textbf{2. Arrastrar}\\{\scriptsize las columnas a sus casillas}};
+    \node[c, fill=doradoclaro] (c) at (9,0) {{\color{doradotexto}\Large\faPaintBrush}\\[4pt]\textbf{3. Dar formato}\\{\scriptsize con las reglas de la sesión 8}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: El panel Visualizaciones tiene dos pestañas: «Compilar objeto visual» (pasos 1 y 2)
+  % y «Dar formato al objeto visual» (paso 3, el ícono de la brocha).
+\end{frame}
+
+\begin{frame}{Cuadro 1: una tarjeta}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Clic en el lienzo vacío y elegir \textbf{Tarjeta}
+    \item Arrastrar \texttt{Esperanza de vida} a \textbf{Campos}
+    \item Antes de mirar: \alert{¿qué número esperas ver?}
+  \end{enumerate}
+  % NOTA: Pedir respuestas en el chat. Deberían decir algo entre 40 y 80 años. Aquí viene la
+  % sorpresa de la siguiente diapositiva.
+\end{frame}
+
+\begin{frame}{¿101 mil años de vida?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.45\textwidth}\centering
+      \tarjeta{101.35\,mil}{Suma de Esperanza de vida}{beni}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Power BI \alert{suma} los números por defecto
+        \item Sumó la esperanza de vida de todas las filas
+        \item Por eso revisamos contra lo que esperábamos
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: El error más común al empezar con Power BI. 101 346 = la suma de las 1704 filas.
+  % Sumar tiene sentido para la población, no para la esperanza de vida. El epiciclo de Peng
+  % lo detecta en un segundo: esperaba ~60, obtuve 101 mil.
+\end{frame}
+
+\begin{frame}{Cambia la suma por el promedio}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.45\textwidth}\centering
+      \tarjeta{59.48}{Promedio de Esperanza de vida}{uadyazul}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.9em}
+        \item En \textbf{Campos}, clic en la flecha de \texttt{Esperanza de vida}
+        \item Elegir \textbf{Promedio}
+      \end{enumerate}
+      \vspace{0.8em}
+      \nota{Igual que en la tabla dinámica: «Configuración de campo de valor».}
+    \end{column}
+  \end{columns}
+  % NOTA: 59.48 es el promedio de todos los países y todos los años. Todavía no es el número
+  % del cuadro: falta elegir el año.
+\end{frame}
+
+\begin{frame}{El año: no sumar, filtrar}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Power BI también quiere sumar el \texttt{Año}: \alert{3 373 068}
+    \item En la vista de \textbf{Tabla}, clic en \texttt{Año} → \menu{Resumen: No resumir}
+    \item Arrastrar \texttt{Año} a \menu{Filtros en este objeto visual} y marcar \textbf{2007}
+  \end{itemize}
+  % NOTA: «Resumen» está en la cinta «Herramientas de columnas» al seleccionar la columna.
+  % Lo mismo conviene hacer después con Población si no queremos que se sume sola.
+  % El filtro del visual es como el campo «Filtros» de la tabla dinámica de la sesión 8.
+\end{frame}
+
+\begin{frame}{Cuadro 1, terminado}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      \tarjeta{49.1}{1952}{grisuave}
+    \end{column}
+    \begin{column}{0.08\textwidth}\centering
+      {\color{uadydorado}\Large\faArrowRight}
+    \end{column}
+    \begin{column}{0.3\textwidth}\centering
+      \tarjeta{67.0}{2007}{doradotexto}
+    \end{column}
+    \begin{column}{0.28\textwidth}
+      \nota{Copia la tarjeta (Ctrl+C, Ctrl+V) y cambia su filtro a 1952.}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Esperanza de vida promedio en el mundo (años)}\end{center}
+  % NOTA: Formato: Valor de llamada → un decimal; Etiqueta de categoría → escribir el año.
+  % 67.0 − 49.1 = 17.9, los «18 años» del storyboard.
+\end{frame}
+
+\begin{frame}{Cuadro 2: columnas por continente}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Elegir \textbf{Gráfico de columnas agrupadas}
+    \item \texttt{Continente} en \textbf{Eje X}; \texttt{Esperanza de vida} en \textbf{Eje Y}, como \alert{Promedio}
+    \item Filtro del visual: \texttt{Año} = 2007
+    \item \menu{\ldots{} → Ordenar eje → Esperanza de vida}, de mayor a menor
+  \end{enumerate}
+  % NOTA: Es la tabla dinámica de la sesión 8 (Continente en filas, promedio en valores, 2007
+  % en filtros), pero sin la tabla. Los «...» están en la esquina del visual.
+\end{frame}
+
+\begin{frame}{Cuadro 2, con las reglas de la sesión 8}
+  \vspace*{0pt}{\large\color{tinta}\textbf{En África se vive 23 años menos que en Europa}}\par
+  \nota{Esperanza de vida promedio por continente, 2007 (años)}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[cont, width=10cm, height=4.6cm]
+      \addplot[gris] coordinates {\datoscontsinafrica};
+      \addplot[resalta] coordinates {(África,54.8)};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: En «Dar formato al objeto visual»: Eje Y → apagado; Líneas de cuadrícula →
+  % apagadas; Etiquetas de datos → encendidas, un decimal; Columnas → Color → gris, y con
+  % «Mostrar todo» (o por categoría) pintar África de dorado (#C79316); General → Título →
+  % escribir el hallazgo. Es el mismo gráfico final de la sesión 8.
+\end{frame}
+
+\begin{frame}{Las reglas, en Power BI}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Regla (sesión 8)} & \textbf{Dónde, en Dar formato} \\
+    \midrule
+    Ordena & \menu{\ldots{} → Ordenar eje} \\
+    Quita lo que no aporta & Eje Y y Líneas de cuadrícula: apagados \\
+    Gris para todo, un color & Columnas → Color \\
+    El título dice el hallazgo & General → Título \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Las barras empiezan en cero: Power BI ya lo hace.}\end{center}
+  % NOTA: Las cinco reglas son las mismas en cualquier herramienta. Solo cambia dónde está
+  % el botón.
+\end{frame}
+
+\begin{frame}{Cuadro 3: líneas por subregión}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Elegir \textbf{Gráfico de líneas}
+    \item \texttt{Año} en \textbf{Eje X}; \texttt{Esperanza de vida} (\alert{Promedio}) en \textbf{Eje Y}
+    \item \texttt{Subregión} en \textbf{Leyenda}
+    \item Filtro del visual: \texttt{Subregión} = Sur de África y Resto de África
+  \end{enumerate}
+  % NOTA: Aquí no se filtra el año: queremos todos. Sin el filtro de Subregión salen 6
+  % líneas (una por continente más las dos de África): un espagueti. Mostrarlo primero sin
+  % filtro y preguntar si se entiende.
+\end{frame}
+
+\begin{frame}{Cuadro 3, terminado}
+  \vspace*{0pt}{\large\color{tinta}\textbf{En el sur de África se perdieron 13 años de vida entre 1987 y 2002}}\par
+  \nota{Esperanza de vida promedio (años)}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[base, anios, width=10cm, height=4.4cm, ymin=35, ymax=62, ytick={40,50,60}]
+      \addplot[grisuave!70] coordinates {\resto};
+      \addplot[uadydorado, line width=2pt] coordinates {\sur};
+      \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,56.2) {Resto de África};
+      \node[font=\tiny\bfseries, text=doradotexto, anchor=west] at (axis cs:2007,45.9) {Sur de África};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Formato: Líneas → Color por serie (Resto gris, Sur dorado y más gruesa); Leyenda →
+  % apagada y, en su lugar, Etiquetas de serie encendidas (nombre al final de la línea);
+  % Eje X → Tipo «Continuo»; Título → el hallazgo. Es el cuadro terminado de la sesión 9.
+\end{frame}
+
+\begin{frame}{Cuadro 4: la recomendación}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.4\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.8em}
+        \item \menu{Insertar → Cuadro de texto}
+        \item Escribir la acción
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=1em,rounded=true]{block body alerted}
+        \centering\color{tinta}Proponemos empezar el programa\\en \textbf{Zimbabue y Botsuana}.
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{No todo cuadro es un gráfico: el final de la historia es una acción.}\end{center}
+  % NOTA: Es el «llamado a la acción» de la sesión 9. Un cuadro de texto grande, sin
+  % adornos. Zimbabue y Botsuana fueron los que más años perdieron (22 y 17).
+\end{frame}
+
+\begin{frame}{La página «Historia»}
+  \begin{center}
+  \begin{tikzpicture}[pz/.style={draw=lineagris, line width=0.8pt, fill=white, rounded corners=3pt,
+      align=center, font=\scriptsize, text=grisuave}]
+    \node[pz, minimum width=12cm, minimum height=0.6cm, anchor=north west, font=\small\bfseries,
+      text=uadyazul] at (0,0) {Dónde enviar el programa de salud};
+    \node[pz, minimum width=3.6cm, minimum height=2.1cm, anchor=north west] at (0,-0.75)
+      {{\large\color{grisuave}\bfseries 49.1}\hspace{0.4em}{\color{uadydorado}\faArrowRight}\hspace{0.4em}{\large\color{doradotexto}\bfseries 67.0}\\[3pt]1. Tarjetas};
+    \node[pz, minimum width=8.25cm, minimum height=2.1cm, anchor=north west] at (3.75,-0.75)
+      {{\color{doradotexto}\Large\faChartBar}\\[3pt]2. Columnas por continente};
+    \node[pz, minimum width=8.25cm, minimum height=2.2cm, anchor=north west] at (0,-3)
+      {{\color{doradotexto}\Large\faChartLine}\\[3pt]3. Líneas: sur contra resto};
+    \node[pz, minimum width=3.6cm, minimum height=2.2cm, anchor=north west, fill=doradoclaro,
+      text=doradotexto] at (8.4,-3) {{\Large\faHandPointRight}\\[3pt]4. La recomendación};
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Se lee como un libro: de arriba a la izquierda hacia abajo a la derecha. Renombrar la
+  % página: doble clic en «Página 1» → «Historia». Agregar un cuadro de texto como título.
+  % Si alguien lee solo los títulos, ¿entiende el mensaje? (prueba de la sesión 9).
+\end{frame}
+
+\begin{frame}{Guárdalo para tu portafolio}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item[{\color{uadyazul}\faSave[regular]}] \menu{Archivo → Guardar como} en \texttt{modulo-1/archivos/}
+    \item[{\color{uadyazul}\faCamera}] Captura con \textbf{Windows + Shift + S} y guárdala en \texttt{modulo-1/img/}
+    \item[{\color{uadyazul}\faGithub}] \texttt{git add .} → \texttt{git commit} → \texttt{git push}
+  \end{itemize}
+  % NOTA: El .pbix incluye los datos. Si su dataset pesa más de 25 MB, que suban solo las
+  % capturas. El martes seguimos sobre este mismo archivo, así que no lo pierdan.
+\end{frame}
+
+\begin{frame}{Tu chuleta del analista}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.08}\small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{Usas\ldots} \\
+    \midrule
+    \color{grisuave}¿Qué gráfico uso? & \color{grisuave}Número, barras, líneas o dispersión \\
+    \color{grisuave}¿Qué quiero que vean? & \color{grisuave}Gris, un color y el hallazgo en el título \\
+    \color{grisuave}¿En qué orden lo cuento? & \color{grisuave}Storyboard: inicio, desarrollo y final \\
+    \midrule
+    ¿Cómo lo comparto y lo actualizo? & Una herramienta de BI: Power BI \\
+    ¿Se cargaron bien mis datos? & Tipos de columna y número de filas \\
+    ¿Suma o promedio? & Revisa la agregación de cada campo \\
+    ¿Cómo armo un visual? & Elegir, arrastrar y dar formato \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: En gris, lo de las sesiones 8 y 9 (resumido); en negro, lo de hoy.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Una herramienta de BI sirve para que el análisis se actualice solo y lo usen otras personas.
+    \item Antes de graficar, revisa los datos: tipos de columna, número de filas y cómo se agrega cada número.
+    \item Cada cuadro del storyboard es un visual: se elige, se arrastran los campos y se limpia con las reglas de siempre.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/10-power-bi.md}
+    \item \textbf{Tu dataset cargado}: captura de la vista de Tabla con el número de filas
+    \item \textbf{3 visuales que sigan tu storyboard} (actividad 09), en una página
+    \item Cada visual con \textbf{el título que dice el hallazgo}
+    \item El \texttt{.pbix} en \texttt{archivos/} y las capturas en \texttt{img/}
+  \end{portafolio}
+  % NOTA: Si su storyboard tiene un cuadro de texto, no cuenta como visual: son 3 gráficos.
+  % El martes le agregaremos una segunda página a este mismo archivo.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Arnold, \emph{Learning Microsoft Power BI}}
+    \lectura{Knaflic, \emph{Storytelling with Data}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

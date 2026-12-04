@@ -1,0 +1,168 @@
+% =====================================================================
+%  Guía de instalación: GitHub, VS Code y Git
+%  Diplomado en Ciencia de Datos · FMAT UADY · Módulo 1
+%  Compilar con pdfLaTeX. Máximo 2 páginas.
+% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[sfdefault]{FiraSans}
+\usepackage[scale=0.85]{FiraMono}
+\usepackage{fontawesome5}
+\usepackage[margin=1.9cm,top=1.6cm,bottom=1.7cm]{geometry}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+
+% ---------- Paleta del diplomado ----------
+\definecolor{uadyazul}{HTML}{002E5F}
+\definecolor{uadydorado}{HTML}{C79316}
+\definecolor{tinta}{HTML}{2E2B28}
+\definecolor{grisuave}{HTML}{8C8781}
+\definecolor{lineagris}{HTML}{E4E0D8}
+\definecolor{azulclaro}{HTML}{E8EEF5}
+\definecolor{doradoclaro}{HTML}{F7EFDC}
+\definecolor{doradotexto}{HTML}{9A6F0C}
+\definecolor{beni}{HTML}{B5533C}
+\color{tinta}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\setlist{itemsep=0.15em, topsep=0.25em, leftmargin=1.3em}
+\setlist[itemize]{label={\color{uadydorado}\textbullet}}
+\setlist[enumerate]{label={\color{uadydorado}\bfseries\arabic*.}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\scriptsize\color{grisuave}Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\fancyfoot[R]{\scriptsize\color{grisuave}\thepage}
+
+% ---------- Macros ----------
+\newcommand{\paso}[3]{% número, ícono, título
+  \vspace{0.6em}
+  {\color{uadyazul}\Large\bfseries\colorbox{uadydorado}{\color{white}\,#1\,}\hspace{0.5em}#2\hspace{0.4em}#3}\par
+  {\color{lineagris}\rule{\linewidth}{0.6pt}}\par\vspace{-0.2em}}
+\newcommand{\ir}[1]{{\color{uadyazul}\faGlobe\hspace{0.3em}\textbf{A dónde ir:}}\hspace{0.3em}\href{https://#1}{\texttt{#1}}\par}
+\newcommand{\sirve}[1]{{\color{uadyazul}\faLightbulb\hspace{0.3em}\textbf{Para qué nos sirve:}}\hspace{0.3em}#1\par}
+\newcommand{\boton}[1]{\colorbox{azulclaro}{\small\textsf{#1}}}
+\newtcolorbox{cuida}{enhanced, breakable, colback=doradoclaro!70, colframe=doradoclaro!70,
+  arc=4pt, boxrule=0pt, left=8pt, right=8pt, top=4pt, bottom=4pt,
+  before upper={{\color{doradotexto}\faExclamationTriangle\hspace{0.4em}\textbf{Qué cuidar}}\par\vspace{0.15em}}}
+
+\begin{document}
+
+% ---------- Encabezado ----------
+{\color{uadyazul}\fontsize{22}{26}\selectfont\bfseries Guía de instalación: GitHub, VS Code y Git}\par\vspace{0.3em}
+{\color{grisuave}Módulo 1 \textperiodcentered{} Para hacer \textbf{antes del jueves 19 de noviembre} \textperiodcentered{} Unos 30 minutos}\par
+{\color{uadydorado}\rule{3em}{1.5pt}}
+
+El jueves vamos a subir juntos tu primer portafolio. Para eso necesitas tres herramientas listas en tu computadora. \textbf{Hazlo en este orden:} primero GitHub, luego VS Code y al final Git. No tienes que saber usarlas todavía: eso lo vemos en clase.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{l X}
+  \toprule
+  \textbf{Herramienta} & \textbf{En una frase} \\
+  \midrule
+  {\color{uadyazul}\faGithub}\hspace{0.4em}\textbf{GitHub} & Un sitio web donde vive tu portafolio en línea. Es tu carta de presentación profesional. \\
+  {\color{uadyazul}\faCode}\hspace{0.4em}\textbf{VS Code} & El programa donde vas a escribir y organizar tus archivos del portafolio. \\
+  {\color{uadyazul}\faGit}\hspace{0.4em}\textbf{Git} & El que lleva el historial de cambios de tus archivos y los sube a GitHub. \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\paso{1}{\faGithub}{Crea tu cuenta de GitHub}
+
+\ir{github.com}
+\sirve{guardar tu portafolio en internet, con todo su historial, y compartirlo con un enlace.}
+
+\begin{enumerate}
+  \item Da clic en \boton{Sign up}.
+  \item Escribe tu correo, una contraseña y un nombre de usuario.
+  \item Confirma tu correo con el código que te llega y elige el plan gratuito (\textit{Free}).
+\end{enumerate}
+
+\begin{cuida}
+\begin{itemize}
+  \item \textbf{Usa un correo personal} que revises seguido: tu portafolio te va a servir aun después del diplomado.
+  \item \textbf{Elige un usuario profesional}, como \texttt{nombre-apellido}. Aparecerá en el enlace de tu portafolio: \texttt{github.com/tu-usuario}.
+  \item Si GitHub te pide activar la verificación en dos pasos, hazlo con una app del celular, como Google Authenticator, y \textbf{guarda los códigos de recuperación}.
+  \item No crees ningún repositorio todavía: lo hacemos juntos el jueves.
+\end{itemize}
+\end{cuida}
+
+% =====================================================================
+\paso{2}{\faCode}{Instala Visual Studio Code}
+
+\ir{code.visualstudio.com}
+\sirve{escribir tus archivos \texttt{.md}, ver las carpetas de tu portafolio y usar Git con botones, sin memorizar comandos.}
+
+\begin{enumerate}
+  \item Da clic en \boton{Download}. La página detecta si usas Windows o Mac.
+  \item \textbf{Windows:} abre el instalador y deja las opciones como vienen. En \textit{Tareas adicionales}, marca también las dos casillas de \textit{Abrir con Code}.
+  \item \textbf{Mac:} abre el archivo descargado y arrastra \textit{Visual Studio Code} a la carpeta \textit{Aplicaciones}.
+\end{enumerate}
+
+\begin{cuida}
+\begin{itemize}
+  \item \textbf{VS Code no es lo mismo que Visual Studio} (ícono morado). Ese es otro programa, mucho más pesado. El correcto tiene el ícono azul.
+  \item No necesitas instalar extensiones. Si quieres el programa en español, busca la extensión \textit{Spanish Language Pack}.
+\end{itemize}
+\end{cuida}
+
+% =====================================================================
+\paso{3}{\faGit}{Instala Git}
+
+\ir{git-scm.com}
+\sirve{guardar ``fotos'' (versiones) de tus archivos y mandarlas a GitHub con tres comandos que veremos el jueves.}
+
+\textbf{Windows}
+\begin{enumerate}
+  \item Da clic en \boton{Download for Windows} y descarga el instalador de 64 bits (\textit{x64 Setup}).
+  \item Ábrelo y avanza con \boton{Next}. Deja todo como viene, salvo dos pantallas:
+  \begin{itemize}
+    \item \textit{Choosing the default editor}: elige \textbf{Use Visual Studio Code as Git's default editor}.
+    \item \textit{Adjusting the name of the initial branch}: elige \textbf{Override\ldots} y deja escrito \texttt{main}.
+  \end{itemize}
+  \item Termina con \boton{Install} y luego \boton{Finish}.
+\end{enumerate}
+
+\textbf{Mac}
+\begin{enumerate}
+  \item Abre la app \textit{Terminal}, escribe \texttt{git -{}-version} y presiona Enter.
+  \item Si no está instalado, el Mac te ofrecerá instalar las \textit{herramientas de línea de comandos}. Acepta con \boton{Instalar}.
+\end{enumerate}
+
+\begin{cuida}
+\begin{itemize}
+  \item Al terminar no se abre ninguna ventana nueva: es normal. Git trabaja \emph{dentro} de VS Code.
+  \item Si el instalador muestra opciones que no entiendes, déjalas como vienen.
+\end{itemize}
+\end{cuida}
+
+% =====================================================================
+\paso{4}{\faCheckCircle}{Comprueba que todo funciona}
+
+\begin{enumerate}
+  \item Abre VS Code y ve al menú \boton{Terminal} $\rightarrow$ \boton{New Terminal}.
+  \item Escribe \texttt{git -{}-version} y presiona Enter.
+  \item Si aparece algo como \texttt{git version 2.\textit{xx}}, \textbf{¡listo!}
+\end{enumerate}
+
+Si dice que no reconoce el comando, cierra VS Code y vuelve a abrirlo. Si sigue igual, reinicia la computadora y prueba de nuevo.
+
+% =====================================================================
+\vspace{0.6em}
+\begin{tcolorbox}[enhanced, colback=azulclaro, colframe=azulclaro, arc=4pt, boxrule=0pt, left=8pt, right=8pt]
+{\color{uadyazul}\faLaptop\hspace{0.4em}\textbf{¿No puedes instalar programas?}} Por ejemplo, si usas una computadora del trabajo sin permisos. No te preocupes: \textbf{solo crea tu cuenta de GitHub} (paso 1). El jueves usarás \textit{GitHub Codespaces}, que abre VS Code en el navegador, con los mismos comandos y sin instalar nada.\par\vspace{0.4em}
+{\color{uadyazul}\faCamera\hspace{0.4em}\textbf{¿Algo falló?}} Toma una captura de pantalla del error y tráela a la clase del jueves. Lo resolvemos ahí.
+\end{tcolorbox}
+
+\end{document}

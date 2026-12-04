@@ -1,0 +1,672 @@
+% =====================================================================
+%  Sesión 7 · Explorar con tablas dinámicas
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, martes 18:00-20:00):
+%   0:00-0:10  Retomamos donde nos quedamos
+%   0:10-0:25  Explorar: el checklist de Peng
+%   0:25-0:55  Tu primera tabla dinámica
+%   0:55-1:20  Cambiar la pregunta
+%   1:20-1:35  De la tabla al hallazgo (y el adelanto del gráfico dinámico)
+%   1:35-1:45  Cierre
+%   1:45-2:00  Cuestionario en Moodle
+% NOTA: Clase en vivo en Excel; las diapositivas solo acompañan. Archivo de apoyo:
+%   datos/formulario-ampliado.csv  150 respuestas ficticias, ya limpias, con las columnas
+%                                  Consumo (SI) y Región (BUSCARV) de la sesión 6.
+%   datos/formulario-ampliado-crudo.csv  las mismas 150 sin limpiar (no se usa hoy).
+% Las primeras 30 filas son las del respaldo de las sesiones 5 y 6; las otras 120 son nuevas.
+% Todos los números de las diapositivas salen de formulario-ampliado.csv.
+% Los nombres de menús pueden variar un poco según la versión de Excel («Analizar de tabla
+% dinámica» o «Análisis de tabla dinámica»); el clic derecho funciona en todas.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usetikzlibrary{matrix,fit}
+
+\title{Explorar con tablas dinámicas}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 7}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{24 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center},
+  % Hoja de cálculo
+  hoja/.style={matrix of nodes, nodes in empty cells, ampersand replacement=\&,
+    row sep=-\pgflinewidth, column sep=-\pgflinewidth,
+    nodes={draw=lineagris, fill=white, minimum height=0.52cm, font=\scriptsize,
+           text depth=0.15ex, inner sep=2pt, anchor=center}},
+  enc/.style={fill=azulclaro, font=\scriptsize\bfseries, text=uadyazul},
+  nuevo/.style={fill=doradoclaro},
+  total/.style={font=\scriptsize\bfseries, fill=lineagris!40},
+  gris/.style={fill=lineagris!40, text=grisuave, font=\tiny}}
+
+% Una fórmula o una ruta de menú en su recuadro
+\newcommand{\formula}[1]{\colorbox{azulclaro}{\strut\ttfamily\footnotesize #1}}
+\newcommand{\menu}[1]{\colorbox{azulclaro}{\strut\footnotesize #1}}
+
+% La ruta del analista: \ruta{primer paso resaltado}{último paso resaltado}
+\newcommand{\ruta}[2]{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave},
+  hoy/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \pgfmathtruncatemacro\dentro{(\i>=#1)*(\i<=#2)}
+    \ifnum\dentro=1
+      \node[paso,hoy] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \else
+      \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \fi
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=lineagris, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \path (p#1.north) -- (p#2.north) node[midway, above=3pt, font=\scriptsize\bfseries,
+        text=doradotexto] {Hoy};
+\end{tikzpicture}
+\end{center}}
+
+% Expectativa, datos y comparar (el epiciclo de la sesión 3)
+\newcommand{\epiciclo}[3]{%
+\begin{center}
+\begin{tikzpicture}[e/.style={caja, text width=3.3cm, minimum height=1.9cm}]
+  \node[e] (a) at (0,0)   {{\color{uadyazul}\Large\faLightbulb[regular]}\\[3pt]\textbf{Expectativa}\\{\scriptsize #1}};
+  \node[e] (b) at (4.4,0) {{\color{uadyazul}\Large\faTable}\\[3pt]\textbf{Datos}\\{\scriptsize #2}};
+  \node[e, fill=doradoclaro] (c) at (8.8,0) {{\color{doradotexto}\Large\faBalanceScale}\\[3pt]\textbf{Comparar}\\{\scriptsize #3}};
+  \draw[flecha] (a) -- (b);
+  \draw[flecha] (b) -- (c);
+\end{tikzpicture}
+\end{center}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{7}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Explorar tus datos con tablas dinámicas\\y convertir cada tabla en un hallazgo.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Retomamos donde nos quedamos}
+% =====================================================================
+
+\begin{frame}{La ruta del analista}
+  \ruta{5}{5}
+  % NOTA: Ya revisamos, ordenamos y calculamos. Hoy exploramos: hacerle muchas preguntas
+  % pequeñas a los datos, rápido. Pedir que abran datos/formulario-ampliado.csv.
+\end{frame}
+
+\begin{frame}{Más respuestas, el mismo formulario}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=1.35cm}},
+          column 2/.style={nodes={text width=1.75cm}},
+          column 3/.style={nodes={text width=0.8cm, align=right}},
+          column 4/.style={nodes={text width=1.3cm}},
+          column 5/.style={nodes={text width=1.8cm}}] {
+          |[enc]| Municipio \& |[enc]| Área \& |[enc]| Tazas \& |[enc, fill=doradoclaro, text=doradotexto]| Consumo \& |[enc, fill=doradoclaro, text=doradotexto]| Región \\
+          Umán \& Comercio \& 3 \& |[nuevo]| Alto \& |[nuevo]| Metropolitana \\
+          Kanasín \& Educación \& 0 \& |[nuevo]| Bajo \& |[nuevo]| Metropolitana \\
+          Progreso \& Salud \& 1 \& |[nuevo]| Bajo \& |[nuevo]| Costa \\
+          \ldots \& \ldots \& \ldots \& |[nuevo]| \ldots \& |[nuevo]| \ldots \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item \alert{150 respuestas}: las 30 de la sesión 5 y 120 más
+        \item Ya vienen limpias
+        \item Con \texttt{Consumo} y \texttt{Región}, las columnas que creamos con \texttt{SI} y \texttt{BUSCARV}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Abrir el CSV, clic en cualquier celda, Insertar → Tabla y nombrarla tFormulario,
+  % igual que en la sesión 5. Si alguien prefiere su archivo de la sesión 6, también sirve,
+  % pero sus números serán los de 30 personas, no los de estas diapositivas.
+  % Las 120 respuestas nuevas son ficticias: las agregamos para que explorar tenga sentido.
+\end{frame}
+
+\begin{frame}{La pregunta que dejamos abierta}
+  \ideacentral{¿Qué área toma más café\\en promedio?\\[0.4em]
+    {\normalsize\color{grisuave}En la sesión 6: siete fórmulas. Hoy: cuatro clics.}}
+  % NOTA: En la sesión 6 la respondimos con PROMEDIO.SI.CONJUNTO, una fila por área. Con 30
+  % personas ganó Finanzas o banca (3.4). Hoy, con 150, ¿se sostiene?
+\end{frame}
+
+% =====================================================================
+\section{Explorar: el checklist de Peng}
+% =====================================================================
+
+\begin{frame}{¿Qué es explorar?}
+  \ideacentral{Explorar es hacerle muchas preguntas pequeñas a los datos,\\rápido y sin miedo a equivocarse.}
+  % NOTA: Peng llama a esto \termino{análisis exploratorio de datos}{exploratory data
+  % analysis}. No es el reporte final: es conocer los datos antes de concluir algo.
+  % Si una pregunta no lleva a nada, se descarta y se pasa a la siguiente.
+\end{frame}
+
+\begin{frame}{El análisis exploratorio}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faCompass}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item \termino{Análisis exploratorio}{exploratory data analysis}: mirar los datos antes de concluir
+        \item Cada pregunta pequeña es un \alert{epiciclo}: expectativa, datos, comparar
+        \item En Excel, la herramienta para explorar es la \termino{tabla dinámica}{pivot table}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Conectar con la sesión 3: el epiciclo de Peng lo hemos usado antes de cada cálculo.
+  % Hoy lo hacemos muchas veces seguidas: eso es explorar.
+\end{frame}
+
+\begin{frame}{Antes de explorar: conoce tus datos}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item \textbf{¿Cuántas filas hay?} ¿Son las que esperabas?
+    \item \textbf{Mira arriba y abajo.} Ordena y revisa los extremos
+    \item \textbf{¿Cuántos hay en cada grupo?} Un promedio de 3 personas dice poco
+  \end{enumerate}
+  \vfill
+  \nota{Checklist exploratorio de Peng, adaptado a Excel.}
+  % NOTA: Peng, capítulo 4. Su lista completa incluye leer los datos, revisar los tipos y
+  % validar con otra fuente; aquí nos quedamos con lo que se hace en Excel. El paso 1 ya lo
+  % hacemos con el recuento de la barra de estado: 150 filas. El 3 es la columna «Personas»
+  % de la sesión 6.
+\end{frame}
+
+\begin{frame}{Mientras exploras: cuestiona tu respuesta}
+  \begin{enumerate}\setlength{\itemsep}{1em}\setcounter{enumi}{3}
+    \item \textbf{Prueba primero lo fácil.} Un conteo o un promedio antes que algo elaborado
+    \item \textbf{Desafía tu respuesta.} ¿Cambia con otro resumen? ¿Hay vacíos?
+    \item \textbf{Haz una pregunta de seguimiento.} Cada respuesta abre otra pregunta
+  \end{enumerate}
+  % NOTA: El paso «haz un gráfico» del checklist de Peng lo dejamos para la sesión 8.
+  % Recalcar el 5: la primera respuesta casi nunca es la última.
+\end{frame}
+
+% =====================================================================
+\section{Tu primera tabla dinámica}
+% =====================================================================
+
+\begin{frame}{Qué hace una tabla dinámica}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[caja, text width=3.4cm, minimum height=2.2cm] (d) at (0,0)
+      {{\color{uadyazul}\Large\faTable}\\[4pt]\textbf{tFormulario}\\{\scriptsize 150 filas, una por persona}};
+    \node[caja, text width=3.4cm, minimum height=2.2cm] (t) at (5,0)
+      {{\color{uadyazul}\Large\faLayerGroup}\\[4pt]\textbf{Tabla dinámica}\\{\scriptsize agrupa y resume}};
+    \node[caja, fill=doradoclaro, text width=3.4cm, minimum height=2.2cm] (r) at (10,0)
+      {{\color{doradotexto}\Large\faListOl}\\[4pt]\textbf{Resumen}\\{\scriptsize una fila por grupo}};
+    \draw[flecha] (d) -- (t);
+    \draw[flecha] (t) -- (r);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}\nota{Hace lo mismo que \texttt{CONTAR}, \texttt{SUMAR} y \texttt{PROMEDIO.SI.CONJUNTO}, pero arrastrando campos.}\end{center}
+  % NOTA: La tabla de datos no se toca: igual que la hoja «resumen» de la sesión 6, la
+  % tabla dinámica se calcula a partir de ella.
+\end{frame}
+
+\begin{frame}{Crear la tabla dinámica}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Da clic en cualquier celda de \texttt{tFormulario}
+    \item \menu{Insertar → Tabla dinámica}
+    \item Deja \textbf{Nueva hoja de cálculo} y da \textbf{Aceptar}
+  \end{enumerate}
+  \vfill
+  \nota{Excel abre una hoja nueva con el panel \textbf{Campos de tabla dinámica} a la derecha.}
+  % NOTA: Como el origen es una tabla, Excel ya propone tFormulario en el cuadro de diálogo.
+  % Renombrar la hoja nueva como «explorar». Si el panel desaparece, dar clic dentro de la
+  % tabla dinámica para que vuelva.
+\end{frame}
+
+\begin{frame}{Las cuatro áreas del panel}
+  \begin{center}
+  \begin{tikzpicture}[a/.style={caja, text width=4.6cm, minimum height=1.6cm}]
+    \node[a] (f) at (0,1.9)   {{\color{uadyazul}\faFilter}\hspace{0.4em}\textbf{Filtros}\\[2pt]{\scriptsize se queda solo con una parte de los datos}};
+    \node[a] (c) at (5.4,1.9) {{\color{uadyazul}\faGripLinesVertical}\hspace{0.4em}\textbf{Columnas}\\[2pt]{\scriptsize grupos hacia la derecha}};
+    \node[a] (r) at (0,0)     {{\color{uadyazul}\faGripLines}\hspace{0.4em}\textbf{Filas}\\[2pt]{\scriptsize grupos hacia abajo: «por área»}};
+    \node[a, fill=doradoclaro] (v) at (5.4,0) {{\color{doradotexto}\faCalculator}\hspace{0.4em}\textbf{Valores}\\[2pt]{\scriptsize lo que se calcula: «el promedio de tazas»}};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}\nota{Arrastra un campo de la lista a un área. Para quitarlo, arrástralo fuera.}\end{center}
+  % NOTA: La regla para leer cualquier pregunta: «el promedio de TAZAS por ÁREA» → Tazas va
+  % en Valores y Área en Filas. Lo que va después de «por» es el grupo.
+\end{frame}
+
+\begin{frame}{Antes de arrastrar: adivina}
+  \epiciclo{Con 150 respuestas, ¿sigue ganando Finanzas o banca?}%
+           {\texttt{Área} en Filas y \texttt{Tazas} en Valores}%
+           {¿Le atinaste? ¿Qué cambió con más datos?}
+  % NOTA: Pedir que escriban su apuesta en el chat antes de arrastrar.
+\end{frame}
+
+\begin{frame}{Primera sorpresa: Excel contó}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.46\textwidth}\centering
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=2.4cm}},
+          column 2/.style={nodes={text width=2.1cm, align=right}}] {
+          |[enc]| Etiquetas de fila \& |[enc]| Cuenta de Tazas \\
+          Comercio \& 14 \\
+          Educación \& 21 \\
+          Finanzas o banca \& 22 \\
+          Gobierno \& 16 \\
+          Otra \& 11 \\
+          Salud \& 39 \\
+          Tecnología \& 20 \\
+          |[total]| Total general \& |[total]| 143 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Esto \alert{no son tazas}: es cuántas personas contestaron
+        \item Excel cuenta cuando la columna tiene celdas vacías
+        \item Hay que decirle qué calcular
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Con columnas sin vacíos Excel pone «Suma»; con vacíos o texto pone «Cuenta». Tazas
+  % tiene 7 vacíos, así que lo normal es ver «Cuenta de Tazas». Si en tu Excel aparece
+  % «Suma de Tazas», el arreglo es el mismo. El total es 143, no 150: los 7 vacíos.
+\end{frame}
+
+\begin{frame}{Cambiar a promedio}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Clic derecho sobre un número de la tabla
+    \item \menu{Resumir valores por → Promedio}
+    \item Para un decimal: \menu{Inicio → Disminuir decimales}
+  \end{enumerate}
+  \vfill
+  \nota{También desde \textbf{Configuración de campo de valor}, en el área Valores.}
+  % NOTA: Resumir valores por ofrece Suma, Cuenta, Promedio, Máx, Mín y Desvest: las mismas
+  % funciones de la sesión 6. Para ordenar: clic derecho → Ordenar → de mayor a menor.
+\end{frame}
+
+\begin{frame}{La respuesta, en cuatro clics}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.46\textwidth}\centering
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=2.4cm}},
+          column 2/.style={nodes={text width=2.4cm, align=right}}] {
+          |[enc]| Etiquetas de fila \& |[enc]| Promedio de Tazas \\
+          Finanzas o banca \& |[nuevo]| 3.2 \\
+          Tecnología \& 2.8 \\
+          Salud \& 2.7 \\
+          Educación \& 2.6 \\
+          Otra \& 2.4 \\
+          Comercio \& 2.2 \\
+          Gobierno \& 1.5 \\
+          |[total]| Total general \& |[total]| 2.6 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Finanzas o banca \alert{sigue arriba}: 3.4 con 30 personas, 3.2 con 150
+        \item Gobierno queda hasta abajo
+        \item Mismo resultado que \texttt{PROMEDIO.SI.CONJUNTO}, sin escribir fórmulas
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Ordenada de mayor a menor. Cerrar el epiciclo: ¿quién le atinó? Con más datos el
+  % promedio de Finanzas bajó un poco: los grupos pequeños se mueven más. Eso es el paso
+  % «desafía tu respuesta»: con más datos, la conclusión se sostuvo.
+\end{frame}
+
+% =====================================================================
+\section{Cambiar la pregunta}
+% =====================================================================
+
+\begin{frame}{Una tabla, muchas preguntas}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.55}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{En la tabla dinámica\ldots} \\
+    \midrule
+    ¿Cuántos por grupo? & Resumir por \textbf{Cuenta} \\
+    ¿Cuánto en promedio por grupo? & Resumir por \textbf{Promedio} \\
+    ¿Qué parte del total es cada grupo? & Mostrar valores como \textbf{\% del total} \\
+    ¿Cómo se cruzan dos variables? & Una en \textbf{Filas} y otra en \textbf{Columnas} \\
+    ¿Y solo para una parte? & Un campo en \textbf{Filtros} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Igual que en la sesión 6: primero la pregunta, después la herramienta. Cada fila de
+  % esta tabla es una diapositiva de esta sección.
+\end{frame}
+
+\begin{frame}{¿Cuántas personas hay en cada área?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}\centering
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=2.4cm}},
+          column 2/.style={nodes={text width=1.7cm, align=right}},
+          column 3/.style={nodes={text width=1.5cm, align=right}}] {
+          |[enc]| Etiquetas de fila \& |[enc]| Cuenta de Área \& |[enc]| \% del total \\
+          Comercio \& 15 \& 10.0\,\% \\
+          Educación \& 21 \& 14.0\,\% \\
+          Finanzas o banca \& 23 \& 15.3\,\% \\
+          Gobierno \& 19 \& 12.7\,\% \\
+          Otra \& 11 \& 7.3\,\% \\
+          Salud \& 40 \& |[nuevo]| 26.7\,\% \\
+          Tecnología \& 21 \& 14.0\,\% \\
+          |[total]| Total general \& |[total]| 150 \& |[total]| 100\,\% \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Para contar personas, cuenta una columna \alert{sin vacíos}: \texttt{Área} da 150
+        \item Clic derecho → \textbf{Mostrar valores como → \% del total general}
+        \item Una de cada cuatro personas trabaja en Salud
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Quitar Tazas de Valores y arrastrar Área a Valores: Excel pone «Cuenta de Área»
+  % porque es texto. Para tener las dos columnas, arrastrar Área a Valores otra vez y a esa
+  % segunda aplicarle el %. Es el paso 3 del checklist: ¿cuántos hay en cada grupo?
+\end{frame}
+
+\begin{frame}{Dos variables a la vez}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}\centering
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=2.4cm}},
+          column 2/.style={nodes={text width=1.1cm, align=right}},
+          column 3/.style={nodes={text width=1.1cm, align=right}},
+          column 4/.style={nodes={text width=1.4cm, align=right}}] {
+          |[enc]| Cuenta de Área \& |[enc]| Alto \& |[enc]| Bajo \& |[enc]| Total \\
+          Comercio \& 6 \& 9 \& 15 \\
+          Educación \& 12 \& 9 \& 21 \\
+          Finanzas o banca \& |[nuevo]| 15 \& 8 \& 23 \\
+          Gobierno \& |[nuevo]| 2 \& 17 \& 19 \\
+          Otra \& 5 \& 6 \& 11 \\
+          Salud \& 19 \& 21 \& 40 \\
+          Tecnología \& 11 \& 10 \& 21 \\
+          |[total]| Total general \& |[total]| 70 \& |[total]| 80 \& |[total]| 150 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item \texttt{Área} en Filas, \texttt{Consumo} en Columnas, \texttt{Área} en Valores
+        \item Cada celda cuenta a las personas que cumplen las dos cosas
+        \item Es \texttt{CONTAR.SI.CONJUNTO} con dos condiciones, para todas a la vez
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: A esto se le llama tabla cruzada o de contingencia; no hace falta el nombre.
+  % Preguntar: ¿qué es más justo comparar, el 15 de Finanzas con el 19 de Salud? Salud tiene
+  % casi el doble de personas. Por eso, la siguiente diapositiva.
+\end{frame}
+
+\begin{frame}{Comparar grupos de distinto tamaño}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}\centering
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=2.4cm}},
+          column 2/.style={nodes={text width=1.1cm, align=right}},
+          column 3/.style={nodes={text width=1.1cm, align=right}},
+          column 4/.style={nodes={text width=1.4cm, align=right}}] {
+          |[enc]| Cuenta de Área \& |[enc]| Alto \& |[enc]| Bajo \& |[enc]| Total \\
+          Comercio \& 40\,\% \& 60\,\% \& 100\,\% \\
+          Educación \& 57\,\% \& 43\,\% \& 100\,\% \\
+          Finanzas o banca \& |[nuevo]| 65\,\% \& 35\,\% \& 100\,\% \\
+          Gobierno \& |[nuevo]| 11\,\% \& 89\,\% \& 100\,\% \\
+          Otra \& 45\,\% \& 55\,\% \& 100\,\% \\
+          Salud \& 48\,\% \& 53\,\% \& 100\,\% \\
+          Tecnología \& 52\,\% \& 48\,\% \& 100\,\% \\
+          |[total]| Total general \& |[total]| 47\,\% \& |[total]| 53\,\% \& |[total]| 100\,\% \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item \textbf{Mostrar valores como → \% del total de filas}
+        \item Ahora sí se comparan: 65\,\% en Finanzas contra 48\,\% en Salud
+        \item Cada fila suma 100\,\%
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Sin decimales, para leer rápido (Disminuir decimales). Con «% del total de filas»
+  % cada área suma 100 %; con «% del total general» todas las celdas juntas sumarían 100 %.
+  % Para comparar grupos de distinto tamaño, casi siempre se quiere el de filas.
+  % Salud: 47.5 % y 52.5 %; Excel los redondea a 48 % y 53 %.
+\end{frame}
+
+\begin{frame}{Ahora tú: adivina primero}
+  \epiciclo{¿Qué herramienta usa más la gente de Tecnología?}%
+           {\texttt{Área} en Filas, \texttt{Herramienta} en Columnas, \texttt{Área} en Valores}%
+           {¿Le atinaste? ¿Se parece a las otras áreas?}
+  \vspace{0.4em}
+  \begin{center}\nota{Quita \texttt{Consumo} de Columnas y pon \texttt{Herramienta} en su lugar.}\end{center}
+  % NOTA: 3 minutos. Respuesta: en Tecnología gana SQL (7 de 21), luego Excel y Python (5 cada
+  % una) y Power BI (4). En casi todas las demás áreas Excel es la más usada por mucho; en
+  % todo el grupo, Excel tiene 83 de 150 (55 %). Si sobra tiempo, cambiar a % del total de filas.
+\end{frame}
+
+\begin{frame}{¿Y solo para una parte de los datos?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faFilter}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Arrastra \texttt{Región} a \textbf{Filtros}
+        \item Arriba de la tabla aparece un menú: elige \textbf{Costa}
+        \item Toda la tabla se recalcula solo con esas personas
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Con Costa quedan 12 personas: buen momento para el paso 3 del checklist. Con tan
+  % pocas, cualquier porcentaje se mueve mucho. Al terminar, dejar el filtro en «(Todas)».
+  % Nada de segmentadores por ahora.
+\end{frame}
+
+\begin{frame}{Si cambian los datos, actualiza}
+  \ideacentral{La tabla dinámica no se recalcula sola.\\[0.3em]
+    {\normalsize Clic derecho sobre la tabla → \textbf{Actualizar}}}
+  % NOTA: Demostrarlo en vivo: en tFormulario cambiar las tazas de una persona de Gobierno a
+  % 6. La tabla dinámica no cambia hasta dar Actualizar. A diferencia de las fórmulas de la
+  % sesión 6, que se recalculan solas. Regresar el valor original y actualizar de nuevo.
+  % Ventaja de usar una tabla como origen: si se agregan filas abajo, entran al actualizar.
+\end{frame}
+
+% =====================================================================
+\section{De la tabla al hallazgo}
+% =====================================================================
+
+\begin{frame}{Una tabla no es un hallazgo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{beni}\faTimesCircle}\hspace{0.4em}\textbf{Describe la tabla}\par\vspace{0.6em}
+      «La tabla muestra el porcentaje de consumo alto por área.»
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{matcha}\faCheckCircle}\hspace{0.4em}\textbf{Dice qué encontraste}\par\vspace{0.6em}
+      «En Finanzas, 2 de cada 3 personas toman 3 o más tazas al día; en Gobierno, 1 de cada 10.»
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Un hallazgo tiene un \textbf{grupo}, un \textbf{número} y una \textbf{comparación}.}\end{center}
+  % NOTA: Es lo que piden en la actividad para el portafolio: un hallazgo por tabla, en una
+  % frase. 65 % ≈ 2 de cada 3; 11 % ≈ 1 de cada 10. Decirlo así es más fácil de recordar.
+\end{frame}
+
+\begin{frame}{Desafía tu hallazgo}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faSearchPlus}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item \textbf{¿Cuántas personas hay detrás?} Otra tiene 11
+        \item \textbf{¿Hay vacíos?} Gobierno tiene 3 de 19 sin tazas, y cuentan como «Bajo»
+        \item \textbf{¿Se sostiene con más datos?} Finanzas pasó de 3.4 a 3.2 y sigue arriba
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Gobierno es el caso interesante: es el área con más vacíos. En la sesión 6 la
+  % fórmula SI puso «Bajo» a las celdas vacías. Para revisar: Tazas en Valores con Cuenta y
+  % Área en Valores con Cuenta; la diferencia son los vacíos (19 contra 16).
+  % El hallazgo de Gobierno sigue siendo bajo (1.5 tazas en promedio), pero hay que decirlo.
+\end{frame}
+
+\begin{frame}{No encontrar diferencias también es un hallazgo}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}\centering
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=2.2cm}},
+          column 2/.style={nodes={text width=1.5cm, align=right}},
+          column 3/.style={nodes={text width=2.3cm, align=right}}] {
+          |[enc]| Etiquetas de fila \& |[enc]| Personas \& |[enc]| Promedio de Tazas \\
+          Costa \& 12 \& 2.6 \\
+          Metropolitana \& 130 \& 2.6 \\
+          Oriente \& 8 \& 2.6 \\
+          |[total]| Total general \& |[total]| 150 \& |[total]| 2.6 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item «Se toma el mismo café en todas las regiones»
+        \item Pero Costa y Oriente tienen \alert{muy pocas personas}
+        \item Una buena pregunta de seguimiento: ¿y con más datos?
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Región en Filas, Área en Valores (Cuenta, renombrada «Personas») y Tazas en Valores
+  % (Promedio). Para renombrar: escribir encima del encabezado. El hallazgo es válido, pero
+  % con una advertencia: 8 personas en Oriente no alcanzan para concluir mucho.
+\end{frame}
+
+\begin{frame}{Un adelanto: de la tabla al gráfico}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}\centering
+      \begin{tikzpicture}[x=0.62cm, y=1.05cm]
+        \draw[lineagris, line width=0.8pt] (0,0) -- (11.4,0);
+        \foreach \v/\n [count=\i] in {3.2/Fin., 2.8/Tec., 2.7/Sal., 2.6/Edu., 2.4/Otra, 2.2/Com., 1.5/Gob.}{
+          \pgfmathsetmacro\x{\i*1.55-0.9}
+          \ifnum\i=1
+            \fill[uadydorado] (\x-0.5,0) rectangle (\x+0.5,\v);
+          \else
+            \fill[uadyazul!70] (\x-0.5,0) rectangle (\x+0.5,\v);
+          \fi
+          \node[font=\tiny, text=tinta, above] at (\x,\v) {\v};
+          \node[font=\tiny, text=grisuave, below] at (\x,0) {\n};
+        }
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Clic en la tabla dinámica → \menu{Insertar → Gráfico dinámico}
+        \item El gráfico cambia junto con la tabla
+        \item Qué gráfico usar y cómo hacerlo claro: \alert{sesión 8}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Solo mostrarlo, sin entrar en formato: un clic sobre la tabla del promedio por área
+  % y elegir columnas. Si filtran la tabla, el gráfico también se filtra. Es el paso «haz un
+  % gráfico» del checklist de Peng que dejamos pendiente.
+\end{frame}
+
+\begin{frame}{Tu chuleta del analista}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.08}\small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{En Excel usas\ldots} \\
+    \midrule
+    \color{grisuave}¿Mis datos están listos? & \color{grisuave}Las tres reglas de los datos ordenados \\
+    \color{grisuave}¿Hay valores escritos distinto? & \color{grisuave}El filtro como lupa y Buscar y reemplazar \\
+    \color{grisuave}¿Quién está arriba? ¿Cuántos cumplen algo? & \color{grisuave}Ordenar y filtrar \\
+    \color{grisuave}¿Cuántos o cuánto por grupo? & \color{grisuave}\texttt{CONTAR}, \texttt{SUMAR}, \texttt{PROMEDIO.SI.CONJUNTO} \\
+    \color{grisuave}¿Qué es lo típico? ¿Qué tanto varía? & \color{grisuave}\texttt{MEDIANA}, \texttt{DESVEST.M} \\
+    \color{grisuave}¿Cómo clasifico? ¿Cómo traigo un dato? & \color{grisuave}\texttt{SI}, \texttt{BUSCARV} \\
+    \midrule
+    ¿Cómo se ve todo por grupo, de un vistazo? & Tabla dinámica \\
+    ¿Qué parte del total es cada grupo? & Mostrar valores como \% \\
+    ¿Cómo se cruzan dos variables? & Filas y Columnas de la tabla dinámica \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: En gris lo de las sesiones 5 y 6 (resumido); en negro lo de hoy.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Explorar es hacer muchas preguntas pequeñas: el checklist de Peng ayuda a no concluir antes de tiempo.
+    \item Una tabla dinámica agrupa y resume: Filas y Columnas son los grupos; Valores, lo que se calcula.
+    \item Una tabla no es un hallazgo: el hallazgo tiene un grupo, un número y una comparación.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/07-tablas-dinamicas.md}
+    \item \textbf{3 subpreguntas} de tu proyecto que se respondan por grupo
+    \item Una \textbf{tabla dinámica} para cada una, con su captura en \texttt{img/}
+    \item Debajo de cada captura, \textbf{un hallazgo en una frase}: grupo, número y comparación
+  \end{portafolio}
+  % NOTA: Las subpreguntas salen de la pregunta de la ficha (actividad 03). Ejemplo con el
+  % formulario: «¿Qué área toma más café?», «¿Qué herramienta usa cada área?», «¿Cambia por
+  % región?». El .xlsx actualizado va en archivos/.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Peng y Matsui, \emph{The Art of Data Science}}
+    \lectura{Bruce, Bruce y Gedeck, \emph{Practical Statistics for Data Scientists}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

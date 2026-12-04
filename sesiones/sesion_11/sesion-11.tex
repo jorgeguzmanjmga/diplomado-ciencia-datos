@@ -1,0 +1,798 @@
+% =====================================================================
+%  Sesión 11 · Dashboards interactivos
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, martes 1 de diciembre):
+%   0:00-0:10  Del informe al tablero
+%   0:10-0:30  Medidas (demo)
+%   0:30-1:10  Armar el tablero (demo: KPIs, segmentadores, visuales, interacciones)
+%   1:10-1:25  Diseño: dónde poner la atención (editar un gráfico)
+%   1:25-1:40  La IA como ayudante (demo con un chat)
+%   1:40-1:45  Cierre
+%   1:45-2:00  Cuestionario en Moodle
+% NOTA: Se trabaja sobre el mismo gapminder.pbix del sábado (sesión 10), que ya tiene la
+%   página «Historia». Hoy se le agrega la página «Tablero». Si alguien perdió el archivo,
+%   que cargue otra vez sesion_10/datos/gapminder.csv (compartirlo en el chat al empezar);
+%   para hoy no hace falta la página «Historia».
+% NOTA: Esta sesión sí usa tres medidas DAX de una línea, más una que escribe la IA. No es
+%   un curso de DAX: solo AVERAGE, DISTINCTCOUNT y SUM.
+% NOTA: Antes de la clase: tener abiertos el .pbix del sábado, un .pbix terminado de respaldo
+%   y una pestaña con un chat de IA (ChatGPT, Copilot, Claude o Gemini). Power BI cambia de
+%   interfaz cada mes: si un nombre de menú no coincide, describirlo por lo que hace.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\title{Dashboards interactivos}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 11}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{1 de diciembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center},
+  zona/.style={draw=lineagris, line width=0.8pt, fill=white, rounded corners=3pt,
+    font=\scriptsize, text=grisuave, align=center},
+  zonahoy/.style={draw=uadydorado, line width=1.2pt, fill=doradoclaro, rounded corners=3pt,
+    font=\scriptsize\bfseries, text=doradotexto, align=center},
+  numz/.style={circle, fill=uadyazul, text=white, font=\scriptsize\bfseries, inner sep=1.5pt,
+    minimum size=0.5cm}}
+
+\newcommand{\menu}[1]{\colorbox{azulclaro}{\strut\footnotesize #1}}
+
+% La ruta del analista: \ruta{primer paso resaltado}{último paso resaltado}
+\newcommand{\ruta}[2]{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave},
+  hoy/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \pgfmathtruncatemacro\dentro{(\i>=#1)*(\i<=#2)}
+    \ifnum\dentro=1
+      \node[paso,hoy] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \else
+      \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \fi
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=lineagris, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \path (p#1.north) -- (p#2.north) node[midway, above=3pt, font=\scriptsize\bfseries,
+        text=doradotexto] {Hoy};
+\end{tikzpicture}
+\end{center}}
+
+% Maqueta de la página «Tablero»: \tablero{zona resaltada}{código TikZ extra}
+%   zonas: titulo, seg, kpi, barras, lineas, ninguna
+\newcommand{\tablero}[2]{%
+\begin{tikzpicture}
+  \def\z##1{\ifnum\pdfstrcmp{##1}{#1}=0 zonahoy\else zona\fi}
+  \node[\z{titulo}, minimum width=7.6cm, minimum height=0.65cm, anchor=north west, font=\small\bfseries,
+    text=uadyazul] (t) at (0,0) {Esperanza de vida por continente};
+  \node[\z{seg}, minimum width=2.05cm, minimum height=0.65cm, anchor=north west] (s1) at (7.75,0)
+    {\faFilter\ Año \faCaretDown};
+  \node[\z{seg}, minimum width=2.05cm, minimum height=0.65cm, anchor=north west] (s2) at (9.95,0)
+    {\faFilter\ Continente \faCaretDown};
+  \node[\z{kpi}, minimum width=3.9cm, minimum height=1.3cm, anchor=north west] (k1) at (0,-0.8)
+    {{\large\bfseries 67.0}\\Esperanza promedio};
+  \node[\z{kpi}, minimum width=3.9cm, minimum height=1.3cm, anchor=north west] (k2) at (4.05,-0.8)
+    {{\large\bfseries 142}\\Países};
+  \node[\z{kpi}, minimum width=3.9cm, minimum height=1.3cm, anchor=north west] (k3) at (8.1,-0.8)
+    {{\large\bfseries 6.25}\\Población (miles de millones)};
+  \node[\z{barras}, minimum width=5.925cm, minimum height=2.4cm, anchor=north west] (b) at (0,-2.25)
+    {{\Large\faChartBar}\\[3pt]Columnas por continente};
+  \node[\z{lineas}, minimum width=5.925cm, minimum height=2.4cm, anchor=north west] (l) at (6.075,-2.25)
+    {{\Large\faChartLine}\\[3pt]Líneas en el tiempo};
+  #2
+\end{tikzpicture}}
+
+% Tarjeta de Power BI: \tarjeta{número}{etiqueta}{color del número}
+\newcommand{\tarjeta}[3]{%
+  \begin{tikzpicture}
+    \node[draw=lineagris, line width=0.8pt, fill=white, rounded corners=3pt, minimum width=3.3cm,
+      minimum height=2.1cm, align=center]
+      {{\fontsize{26}{30}\selectfont\bfseries\color{#3}#1}\\[6pt]{\scriptsize\color{grisuave}#2}};
+  \end{tikzpicture}}
+
+% Estilo base de las gráficas (igual que en las sesiones 8 a 10)
+\pgfplotsset{
+  base/.style={tick label style={font=\scriptsize, text=tinta}, label style={font=\scriptsize, text=grisuave},
+    axis line style={grisuave}, tick style={draw=none}, /pgf/number format/1000 sep={,}},
+  anios/.style={xmin=1952, xmax=2007, xtick={1952,1967,1982,1997,2007},
+    xticklabel style={/pgf/number format/1000 sep={}}, axis x line*=bottom, axis y line*=left,
+    clip=false, every axis plot/.append style={line width=1.2pt, mark=none}}}
+
+% Esperanza de vida promedio por continente y año (promedio simple de los países)
+\newcommand{\america}{(1952,53.3) (1957,56.0) (1962,58.4) (1967,60.4) (1972,62.4) (1977,64.4) (1982,66.2) (1987,68.1) (1992,69.6) (1997,71.2) (2002,72.4) (2007,73.6)}
+\newcommand{\asia}{(1952,46.3) (1957,49.3) (1962,51.6) (1967,54.7) (1972,57.3) (1977,59.6) (1982,62.6) (1987,64.8) (1992,66.5) (1997,68.0) (2002,69.2) (2007,70.7)}
+\newcommand{\europa}{(1952,64.4) (1957,66.7) (1962,68.5) (1967,69.7) (1972,70.8) (1977,71.9) (1982,72.8) (1987,73.6) (1992,74.4) (1997,75.5) (2002,76.7) (2007,77.6)}
+\newcommand{\oceania}{(1952,69.2) (1957,70.3) (1962,71.1) (1967,71.3) (1972,71.9) (1977,72.8) (1982,74.2) (1987,75.3) (1992,76.9) (1997,78.2) (2002,79.8) (2007,80.7)}
+\newcommand{\africa}{(1952,39.1) (1957,41.3) (1962,43.3) (1967,45.3) (1972,47.5) (1977,49.6) (1982,51.6) (1987,53.3) (1992,53.6) (1997,53.6) (2002,53.3) (2007,54.8)}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{11}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Convertir el informe en un tablero que otros puedan explorar:\\medidas, KPIs, segmentadores y un diseño que guía la mirada.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Del informe al tablero}
+% =====================================================================
+
+\begin{frame}{La ruta del analista}
+  \ruta{6}{6}
+  % NOTA: Último día de «Comunicar». El sábado llevamos el storyboard a Power BI; hoy
+  % hacemos algo distinto con los mismos datos: una página para que otros exploren.
+\end{frame}
+
+\begin{frame}{Dos páginas, dos usos}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{grisuave}\faBookOpen}\hspace{0.4em}\textbf{Historia} \nota{(sábado)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item \textbf{Nosotros} contamos el hallazgo
+        \item Se lee en orden, como un libro
+        \item Termina en una recomendación
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faSlidersH}\hspace{0.4em}\textbf{Tablero} \nota{(hoy)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item \alert{El comité} explora por su cuenta
+        \item Se filtra y se pica
+        \item Responde muchas preguntas pequeñas
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{\termino{Tablero}{dashboard}: una página con los números clave y filtros para explorarlos.}\end{center}
+  % NOTA: Los dos viven en el mismo .pbix, en páginas distintas. La historia convence; el
+  % tablero sirve para dar seguimiento después de la decisión.
+\end{frame}
+
+\begin{frame}{Antes de abrir Power BI}
+  \ideacentral{¿Qué decisión le permite tomar\\este tablero al comité?}
+  % NOTA: Pedir respuestas en el chat. Una buena: «elegir en qué continente y región poner
+  % el siguiente programa, y vigilar si la esperanza de vida mejora». Si no hay decisión,
+  % no hace falta tablero: basta un informe. Esta frase va en el portafolio.
+\end{frame}
+
+\begin{frame}{Así quedará la página «Tablero»}
+  \begin{center}\tablero{ninguna}{}\end{center}
+  % NOTA: Arriba el título y dos filtros; luego tres números clave; abajo dos gráficos. Todo
+  % lo que hay aquí ya lo saben hacer, salvo los números de arriba: para eso son las medidas.
+\end{frame}
+
+% =====================================================================
+\section{Medidas}
+% =====================================================================
+
+\begin{frame}{Lo que pasó el sábado}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.42\textwidth}\centering
+      \tarjeta{101.35\,mil}{Suma de Esperanza de vida}{beni}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item En cada visual cambiamos \textbf{Suma} por \textbf{Promedio}
+        \item Cinco visuales, cinco veces
+        \item \alert{¿Y si se nos olvida en uno?}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Preguntar quién tuvo el 101 mil en sus propios datos. Una medida resuelve esto de
+  % raíz: el cálculo queda escrito una vez y ya no depende de la flechita de cada visual.
+\end{frame}
+
+\begin{frame}{¿Qué es una medida?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faCalculator}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Un \textbf{cálculo con nombre}: se escribe una vez
+        \item Se arrastra a cualquier visual, como una columna
+        \item \alert{Se recalcula} con cada filtro
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{\termino{Medida}{measure}. Se escribe en DAX, el lenguaje de fórmulas de Power BI.}\end{center}
+  % NOTA: DAX se parece a las fórmulas de Excel: AVERAGE es PROMEDIO, SUM es SUMA. No vamos a
+  % aprender DAX; solo tres fórmulas de una línea. En el panel Datos, las medidas tienen el
+  % ícono de una calculadora.
+\end{frame}
+
+\begin{frame}{Crear una medida}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item En el panel \textbf{Datos}, clic en la tabla \texttt{gapminder}
+    \item \menu{Inicio → Nueva medida}
+    \item Escribir la fórmula en la barra de arriba y presionar \textbf{Enter}
+  \end{enumerate}
+  \vfill
+  \begin{center}\nota{Es como la barra de fórmulas de Excel.}\end{center}
+  % NOTA: El paso 1 importa: la medida se guarda en la tabla seleccionada. Si se crea en otro
+  % lado, se puede mover después, pero mejor evitarlo. Al escribir «gapminder[» Power BI
+  % sugiere las columnas: se elige con Tab. Si sale error, casi siempre es un corchete o un
+  % paréntesis que falta.
+\end{frame}
+
+\begin{frame}{Cómo se lee una medida}
+  \begin{center}
+  \begin{tikzpicture}[p/.style={rounded corners=4pt, inner sep=6pt, font=\ttfamily\small}]
+    \node[p, fill=doradoclaro, text=doradotexto] (n) at (0,0) {Esperanza promedio};
+    \node[font=\ttfamily\small, right=2pt of n] (ig) {=};
+    \node[p, fill=azulclaro, text=uadyazul, right=2pt of ig] (f) {AVERAGE};
+    \node[p, fill=white, draw=lineagris, right=1pt of f] (c) {( gapminder[Esperanza de vida] )};
+    \node[etiqueta, below=6pt of n] {El nombre\\que verás en Datos};
+    \node[etiqueta, below=6pt of f] {Qué hacer\\(promediar)};
+    \node[etiqueta, below=6pt of c] {Con qué columna:\\tabla[columna]};
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Tres partes: nombre, función y columna. La columna siempre se escribe con el nombre
+  % de la tabla y la columna entre corchetes.
+\end{frame}
+
+\begin{frame}[fragile]{Las tres medidas de hoy}
+\begin{lstlisting}
+Esperanza promedio = AVERAGE(gapminder[Esperanza de vida])
+
+Países = DISTINCTCOUNT(gapminder[País])
+
+Población (miles de millones) = SUM(gapminder[Población]) / 1000000000
+\end{lstlisting}
+  \vfill
+  \nota{AVERAGE = promedio \textperiodcentered{} DISTINCTCOUNT = cuántos distintos \textperiodcentered{} SUM = suma}
+  % NOTA: Una medida a la vez: crear, poner en una tarjeta, revisar. DISTINCTCOUNT cuenta
+  % países distintos, no filas (son 1704 filas pero 142 países). Dividir entre mil millones
+  % es solo para que el número sea legible.
+\end{frame}
+
+\begin{frame}{Antes de mirar: ¿qué esperas?}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.4cm, minimum height=2.3cm}]
+    \node[c] (a) at (0,0)   {\textbf{Espero}\\[3pt]{\scriptsize \texttt{Países}: 142\\\texttt{Esperanza promedio}: 59.48}};
+    \node[c] (b) at (4.5,0) {\textbf{Pongo}\\[3pt]{\scriptsize cada medida en una tarjeta}};
+    \node[c, fill=doradoclaro] (c) at (9,0) {\textbf{Comparo}\\[3pt]{\scriptsize ¿coincide con lo que ya sabíamos?}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{El epiciclo de Peng, otra vez: expectativa, datos y comparar.}\end{center}
+  % NOTA: 142 lo sabemos desde la sesión 8 (142 países × 12 años = 1704). 59.48 es el
+  % promedio que salió el sábado al cambiar Suma por Promedio. Si coinciden, la medida está
+  % bien escrita.
+\end{frame}
+
+\begin{frame}{¿50 mil millones de personas?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      \tarjeta{50.44}{Sin filtro}{beni}
+    \end{column}
+    \begin{column}{0.08\textwidth}\centering
+      {\color{uadydorado}\Large\faArrowRight}
+    \end{column}
+    \begin{column}{0.3\textwidth}\centering
+      \tarjeta{6.25}{Año = 2007}{uadyazul}
+    \end{column}
+    \begin{column}{0.28\textwidth}
+      \nota{Sin filtro, suma la población de los 12 años. Con el año, ya es el mundo de 2007.}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\alert{Una medida responde a los filtros: el mismo cálculo, otro número.}\end{center}
+  % NOTA: En el mundo había unos 6 600 millones de personas en 2007; Gapminder tiene 142
+  % países, por eso da 6.25. Sumar población solo tiene sentido dentro de un mismo año. Esto
+  % prepara el segmentador de Año: con él, las tres tarjetas cambian juntas.
+\end{frame}
+
+% =====================================================================
+\section{Armar el tablero}
+% =====================================================================
+
+\begin{frame}{Una página nueva}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Abajo, en las páginas: clic en \textbf{+}
+    \item Doble clic en el nombre → \textbf{Tablero}
+    \item \menu{Insertar → Cuadro de texto} para el título
+  \end{enumerate}
+  \vfill
+  \begin{center}\nota{La página «Historia» se queda como está.}\end{center}
+  % NOTA: Título sugerido: «Esperanza de vida por continente». En un tablero el título dice
+  % el tema, no el hallazgo: el hallazgo cambia según lo que filtre cada quien.
+\end{frame}
+
+\begin{frame}{Los números clave}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \resizebox{\linewidth}{!}{\tablero{kpi}{}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.8em}
+        \item Tres \textbf{Tarjetas}, una por medida
+        \item Alinearlas arriba, del mismo tamaño
+        \item Etiqueta clara: qué mide y en qué unidad
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{\termino{Indicador clave}{key performance indicator, KPI}: el número que el comité revisa primero.}\end{center}
+  % NOTA: Se arrastra la medida (ícono de calculadora) a la tarjeta: ya no hay que cambiar
+  % Suma por Promedio. Para igualar tamaños: seleccionar las tres con Ctrl y usar
+  % Formato → Alinear. Por ahora muestran 59.5, 142 y 50.44: falta el filtro de año.
+\end{frame}
+
+\begin{frame}{Segmentadores: filtros que ve el usuario}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \resizebox{\linewidth}{!}{\tablero{seg}{}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{0.7em}
+        \item Elegir \textbf{Segmentación de datos}
+        \item Arrastrar \texttt{Año} a \textbf{Campo}
+        \item Formato: estilo \textbf{Menú desplegable} y \textbf{Selección única}
+        \item Repetir con \texttt{Continente}
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{\termino{Segmentador}{slicer}: el filtro del panel Filtros, pero en el lienzo.}\end{center}
+  % NOTA: Como Año es número, el segmentador aparece como barra deslizante («Entre»). Se
+  % cambia en Dar formato → Configuración de segmentación → Opciones → Estilo. Selección
+  % única evita que sumen dos años. Elegir 2007: las tarjetas pasan a 67.0, 142 y 6.25.
+  % Continente se deja con selección múltiple.
+\end{frame}
+
+\begin{frame}{Dos visuales que ya conocen}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faChartBar}\hspace{0.4em}\textbf{Columnas}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item \texttt{Continente} en \textbf{Eje X}
+        \item \texttt{Esperanza promedio} en \textbf{Eje Y}
+        \item Ordenar de mayor a menor
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faChartLine}\hspace{0.4em}\textbf{Líneas}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item \texttt{Año} en \textbf{Eje X}
+        \item \texttt{Esperanza promedio} en \textbf{Eje Y}
+        \item \texttt{Continente} en \textbf{Leyenda}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\alert{Ahora se usa la medida, no la columna.}\end{center}
+  % NOTA: Es lo mismo que el sábado, pero sin filtros del visual: el filtro lo pone el
+  % segmentador. Las líneas se ven mal por ahora (un solo año): lo arreglamos en dos
+  % diapositivas. El formato fino lo vemos en la sección de diseño.
+\end{frame}
+
+\begin{frame}{Filtros cruzados: picarle}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Clic en la columna de \textbf{África}
+        \item Todo lo demás se filtra
+        \item Clic otra vez para quitarlo
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.62\textwidth}\centering
+      \scalebox{0.62}{\tarjeta{54.8}{Esperanza promedio}{doradotexto}}\hspace{0.2em}%
+      \scalebox{0.62}{\tarjeta{52}{Países}{doradotexto}}\hspace{0.2em}%
+      \scalebox{0.62}{\tarjeta{0.93}{Población (miles de millones)}{doradotexto}}\par
+      \nota{Las tarjetas con 2007 y clic en África}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{\termino{Filtro cruzado}{cross-filtering}: un clic en un visual filtra a los demás.}\end{center}
+  % NOTA: Lo vimos el sábado sin nombre. Aquí se ve su utilidad: el comité no tiene que saber
+  % filtrar, solo picarle. 52 de 142 países son africanos y suman 930 millones de personas.
+\end{frame}
+
+\begin{frame}{El problema: la línea quedó en un punto}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item El segmentador de \texttt{Año} también filtra la línea
+    \item Una línea con un solo año \alert{no cuenta nada}
+    \item Queremos que el año mueva las tarjetas y las columnas, \textbf{no la línea}
+  \end{itemize}
+  % NOTA: Mostrarlo en vivo: con 2007 seleccionado, la línea es un punto por continente.
+  % Preguntar: ¿cómo le decimos a Power BI que este filtro no aplique aquí?
+\end{frame}
+
+\begin{frame}{Editar interacciones}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Seleccionar el segmentador de \texttt{Año}
+    \item \menu{Formato → Editar interacciones}
+    \item Sobre la línea aparecen íconos: elegir \textbf{Ninguno}
+  \end{enumerate}
+  \vspace{0.6em}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}c l l@{}}
+    \toprule
+    \textbf{Ícono} & \textbf{Nombre} & \textbf{Qué hace} \\
+    \midrule
+    {\color{uadyazul}\faFilter} & Filtrar & Muestra solo lo elegido \\
+    {\color{uadyazul}\faChartBar} & Resaltar & Muestra todo y destaca lo elegido \\
+    {\color{uadyazul}\faBan} & Ninguno & No le afecta \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Los íconos salen en la esquina de cada visual mientras «Editar interacciones» está
+  % activo; se apaga con el mismo botón. Con el segmentador de Continente no tocamos nada: sí
+  % queremos que filtre la línea. Probar: clic en África en las columnas → la línea muestra
+  % solo África.
+\end{frame}
+
+% =====================================================================
+\section{Diseño: dónde poner la atención}
+% =====================================================================
+
+\begin{frame}{¿Dónde mira primero?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \resizebox{\linewidth}{!}{\tablero{ninguna}{%
+        \node[numz] at (t.north west) {1};
+        \node[numz] at (k1.north west) {2};
+        \node[numz] at (b.north west) {3};
+        \node[numz] at (l.north west) {4};}}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Leemos en \textbf{Z}: de arriba a la izquierda hacia abajo a la derecha
+        \item Lo más importante, \alert{arriba a la izquierda}
+        \item Los detalles, abajo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Knaflic, cap. 5: jerarquía visual. Por eso los KPIs van arriba y los gráficos
+  % abajo: primero el número, después el porqué.
+\end{frame}
+
+\begin{frame}{Tres formas de dirigir la mirada}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadydorado}\LARGE\faPalette}\par\vspace{0.4em}
+      \textbf{Color}\par
+      \nota{Gris para todo y un color para lo importante.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faTextHeight}\par\vspace{0.4em}
+      \textbf{Tamaño}\par
+      \nota{Lo grande se lee primero: los KPIs.}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faThLarge}\par\vspace{0.4em}
+      \textbf{Posición}\par
+      \nota{Arriba a la izquierda, lo principal.}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Knaflic los llama \termino{atributos preatentivos}{preattentive attributes}: se notan antes de pensar.}\end{center}
+  % NOTA: Knaflic, cap. 4. El color ya lo usamos en las sesiones 8 a 10. Si todo está
+  % resaltado, nada está resaltado.
+\end{frame}
+
+\begin{frame}{Editar un gráfico: antes}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[base, anios, width=10.5cm, height=5.2cm, ymin=35, ymax=85,
+        ymajorgrids, grid style={lineagris}, axis y line*=left,
+        title={\scriptsize\color{tinta}Esperanza promedio por Año y Continente},
+        legend style={font=\tiny, draw=lineagris, at={(1.03,0.5)}, anchor=west}]
+      \addplot[uadyazul] coordinates {\america};
+      \addplot[uadydorado] coordinates {\asia};
+      \addplot[matcha] coordinates {\europa};
+      \addplot[beni] coordinates {\oceania};
+      \addplot[grisuave] coordinates {\africa};
+      \legend{América,Asia,Europa,Oceanía,África}
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Así sale la línea de Power BI por defecto: cinco colores que compiten, leyenda
+  % aparte (hay que ir y venir con los ojos), cuadrícula y un título que describe en lugar de
+  % decir algo. Preguntar: ¿qué quiero que vea el comité?
+\end{frame}
+
+\begin{frame}{Editar un gráfico: después}
+  \vspace*{0pt}{\large\color{tinta}\textbf{África se estancó de 1987 a 2002 mientras los demás seguían subiendo}}\par
+  \nota{Esperanza de vida promedio (años)}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[base, anios, width=10.5cm, height=4.8cm, ymin=35, ymax=85, ytick={40,60,80}]
+      \addplot[grisuave!55] coordinates {\america};
+      \addplot[grisuave!55] coordinates {\asia};
+      \addplot[grisuave!55] coordinates {\europa};
+      \addplot[grisuave!55] coordinates {\oceania};
+      \addplot[uadydorado, line width=2pt] coordinates {\africa};
+      \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,81.4) {Oceanía};
+      \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,77.4) {Europa};
+      \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,73.6) {América};
+      \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,70.0) {Asia};
+      \node[font=\tiny\bfseries, text=doradotexto, anchor=west] at (axis cs:2007,54.8) {África};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Los mismos datos. Se ve en vivo, un cambio a la vez, preguntando cada vez si
+  % mejoró. Este título sirve en la página «Historia»; en el tablero, como cambia con los
+  % filtros, el título puede quedarse como tema: «Esperanza de vida en el tiempo».
+\end{frame}
+
+\begin{frame}{Qué cambiamos y dónde}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Cambio} & \textbf{Dónde, en Dar formato} \\
+    \midrule
+    Gris para todo, África en dorado & Líneas → Colores \\
+    África más gruesa & Líneas → Ancho del trazo \\
+    Sin leyenda & Leyenda: apagada \\
+    El nombre al final de cada línea & Etiquetas de serie: encendidas \\
+    Sin cuadrícula & Cuadrícula: apagada \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Las mismas reglas de la sesión 8. Solo cambia dónde está el botón.}\end{center}
+  % NOTA: En Líneas → Colores se elige la serie (África) y se cambia solo esa. «Ancho del
+  % trazo» también se puede cambiar por serie. Si algún nombre no aparece igual, buscarlo con
+  % la lupa del panel Formato.
+\end{frame}
+
+\begin{frame}{Antes de entregar el tablero}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item ¿Qué ve \textbf{primero}? ¿Es lo más importante?
+    \item ¿Algo \textbf{sobra}? Quítalo
+    \item ¿Qué \alert{decisión} permite tomar?
+  \end{enumerate}
+  % NOTA: Knaflic, cap. 5: pensar como diseñador. Pedirles que miren su propio tablero 5
+  % segundos y digan qué vieron primero. Si no es lo que querían, mover o cambiar el color.
+\end{frame}
+
+% =====================================================================
+\section{La IA como ayudante}
+% =====================================================================
+
+\begin{frame}{Una medida que no sabemos escribir}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faBalanceScale}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item En el promedio, China (1\,300 millones) pesa \textbf{igual} que Islandia (300 mil)
+        \item ¿Cuánto vive en promedio una \alert{persona}, no un país?
+        \item Para eso: un promedio \textbf{ponderado por población}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Es una pregunta legítima del comité. La fórmula existe en DAX, pero no la hemos
+  % visto. Buen caso para pedir ayuda a una IA, que es el tema de la sesión 13; hoy solo un
+  % adelanto.
+\end{frame}
+
+\begin{frame}{¿Qué IA usamos?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{grisuave}\faLock}\hspace{0.4em}\textbf{Copilot dentro de Power BI}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Pide una licencia de pago
+        \item No lo usaremos
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faComments}\hspace{0.4em}\textbf{Un chat de IA}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item ChatGPT, Copilot, Claude o Gemini
+        \item Gratis, en el navegador
+        \item Se copia y se pega la medida
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: El Copilot integrado en Power BI requiere capacidad de Microsoft Fabric o una
+  % licencia de pago; en Desktop gratuito no está disponible. Cualquier chat sirve para esto.
+\end{frame}
+
+\begin{frame}[fragile]{Lo que le pedimos}
+\begin{lstlisting}
+Tengo en Power BI una tabla llamada gapminder con las columnas
+País, Año, Esperanza de vida y Población.
+Escribe una medida DAX con la esperanza de vida promedio
+ponderada por la población.
+\end{lstlisting}
+  \vfill
+  \nota{Le damos el nombre de la tabla y de las columnas, \alert{no los datos}.}
+  % NOTA: Hacerlo en vivo y en pantalla compartida. Dar el nombre exacto de la tabla y las
+  % columnas evita que invente nombres. Cada chat responde distinto, pero la idea es la misma.
+\end{frame}
+
+\begin{frame}[fragile]{Lo que suele responder}
+\begin{lstlisting}
+Esperanza ponderada =
+DIVIDE(
+    SUMX(gapminder, gapminder[Esperanza de vida] * gapminder[Población]),
+    SUM(gapminder[Población])
+)
+\end{lstlisting}
+  \vfill
+  \nota{Multiplica cada esperanza de vida por su población, suma y divide entre la población total.}
+  % NOTA: SUMX recorre fila por fila; DIVIDE es una división que no truena si el divisor es
+  % cero. No hace falta que lo entiendan del todo: lo que importa es comprobar que está bien.
+  % Si el chat dio otra fórmula, sirve igual si da los mismos números.
+\end{frame}
+
+\begin{frame}{Antes de confiar: ¿qué esperas?}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}l c c@{}}
+    \toprule
+    \textbf{2007} & \textbf{Promedio de países} & \textbf{Ponderado por población} \\
+    \midrule
+    Mundo & 67.0 & \only<2->{\alert{68.9}}\only<1>{¿?} \\
+    Asia & 70.7 & \only<2->{\alert{69.5}}\only<1>{¿?} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{center}\nota{¿Sube o baja al ponderar? Pide la respuesta antes de pegar la medida.}\end{center}
+  % NOTA: Poner la medida en una tarjeta con el segmentador en 2007 (y luego Continente =
+  % Asia). Si la medida da estos números, está bien. Si da otra cosa, la IA se equivocó o
+  % entendió otra cosa: se le dice qué salió mal y se le pide que lo corrija.
+\end{frame}
+
+\begin{frame}{¿Por qué Asia baja?}
+  \ideacentral{India tiene 1\,110 millones de personas\\y una esperanza de vida de 64.7 años:\\al ponderar, pesa muchísimo.}
+  % NOTA: En el promedio simple, India cuenta como un país de 33. Al ponderar cuenta como
+  % casi un tercio de Asia. China (73 años) jala hacia arriba, pero India y otros países muy
+  % poblados con menos años jalan más hacia abajo. Si el número tiene explicación, confiamos.
+\end{frame}
+
+\begin{frame}{La IA escribe, tú verificas}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item[{\color{matcha}\faCheck}] ¿La fórmula \textbf{corre} sin error?
+    \item[{\color{matcha}\faCheck}] ¿El número se parece a lo que \textbf{esperabas}?
+    \item[{\color{matcha}\faCheck}] ¿Puedes \textbf{explicar} por qué da ese número?
+    \item[{\color{beni}\faTimes}] No pegues datos personales ni confidenciales
+  \end{itemize}
+  \vfill
+  \begin{center}\alert{Si no lo puedes verificar, no lo uses.}\end{center}
+  % NOTA: Es el epiciclo de Peng aplicado a la IA. El sábado 5 (sesión 13) vemos la IA con
+  % calma; el jueves (sesión 12) hablamos de privacidad. Otros usos útiles hoy: que explique
+  % un error de DAX o que sugiera un título que diga el hallazgo.
+\end{frame}
+
+\begin{frame}{Lo que viene: Power BI como código}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{grisuave}\faFile[regular]}\hspace{0.4em}\textbf{Un archivo \texttt{.pbix}}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Todo en un solo archivo cerrado
+        \item Git sabe \textbf{que} cambió, no \textbf{qué} cambió
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{uadyazul}\faFolderOpen}\hspace{0.4em}\textbf{Una carpeta de texto}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Páginas, visuales y medidas en archivos de texto
+        \item Git ve cada cambio, \alert{línea por línea}
+        \item Una IA puede leerlo y editarlo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{\termino{Proyecto de Power BI}{Power BI Project, PBIP}. Solo para que les suene: en el diplomado seguimos con \texttt{.pbix}.}\end{center}
+  % NOTA: Contexto, no demo. Se guarda con Archivo → Guardar como → tipo «Proyecto de Power
+  % BI (*.pbip)». Por dentro: PBIR (el informe: páginas y visuales en JSON) y TMDL (el modelo:
+  % tablas y medidas en texto). Microsoft lo anunció como disponible para todos hacia
+  % septiembre de 2026, con PBIR como formato por defecto (aviso MC1465770). Como es texto, un
+  % agente de IA puede trabajar sobre él: Microsoft tiene un servidor MCP (Power BI Authoring)
+  % que agrega medidas o corrige DAX directamente en el modelo, y skills en vista previa para
+  % armar páginas y visuales. Conecta con Git (sesión 4) y con la sesión 13 (IA agéntica).
+  % El mensaje de hoy sigue igual: aunque la IA arme el tablero, alguien lo tiene que verificar.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Guárdalo para tu portafolio}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item[{\color{uadyazul}\faSave[regular]}] \menu{Archivo → Guardar} sobre el mismo \texttt{.pbix} del sábado
+    \item[{\color{uadyazul}\faCamera}] Captura de la página «Tablero» con \textbf{Windows + Shift + S}
+    \item[{\color{uadyazul}\faGithub}] \texttt{git add .} → \texttt{git commit} → \texttt{git push}
+  \end{itemize}
+  % NOTA: Un solo archivo con dos páginas: «Historia» y «Tablero». La captura va en
+  % modulo-1/img/ y el .pbix en modulo-1/archivos/, igual que el sábado.
+\end{frame}
+
+\begin{frame}{Tu chuleta del analista}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.05}\small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{Usas\ldots} \\
+    \midrule
+    \color{grisuave}¿Se cargaron bien mis datos? & \color{grisuave}Tipos de columna y número de filas \\
+    \color{grisuave}¿Cómo armo un visual? & \color{grisuave}Elegir, arrastrar y dar formato \\
+    \midrule
+    ¿Suma o promedio, otra vez? & Una medida: se escribe una vez \\
+    ¿Qué revisa primero el comité? & KPIs en tarjetas, arriba a la izquierda \\
+    ¿Cómo explora por su cuenta? & Segmentadores y filtros cruzados \\
+    ¿Este filtro debe mover este visual? & Editar interacciones \\
+    ¿Me ayudó una IA? & Verifica contra lo que esperabas \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: En gris, lo de la sesión 10 (resumido); en negro, lo de hoy. Con esto cierra la
+  % parte de herramientas del módulo.
+\end{frame}
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Un tablero sirve para que otros exploren; empieza por la decisión que permite tomar.
+    \item Una medida es un cálculo con nombre que se escribe una vez y responde a los filtros.
+    \item El diseño dirige la mirada: lo importante, arriba a la izquierda y con color; y lo que haga la IA, se verifica.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/11-dashboard.md}
+    \item \textbf{Una página «Tablero»} en tu \texttt{.pbix}: al menos 1 KPI, 1 segmentador y 2 visuales
+    \item \textbf{Al menos una medida}, por ejemplo el promedio de tu variable principal
+    \item \textbf{La captura} en \texttt{img/} y una frase: «Este tablero permite decidir\ldots»
+    \item \nota{Opcional: una medida que te ayudó a escribir una IA y cómo la verificaste}
+  \end{portafolio}
+  % NOTA: Con su propio dataset, no con Gapminder. La frase de la decisión es lo más
+  % importante: va también en la sección «Dashboard» del README del módulo.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Arnold, \emph{Learning Microsoft Power BI}}
+    \lectura{Knaflic, \emph{Storytelling with Data}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

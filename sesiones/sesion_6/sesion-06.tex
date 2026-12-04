@@ -1,0 +1,728 @@
+% =====================================================================
+%  Sesión 6 · Excel II: funciones
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, sábado 11:00-13:00, después de la sesión 5):
+%   0:00-0:10  Retomamos donde nos quedamos
+%   0:10-0:25  Una fórmula es una pregunta
+%   0:25-0:50  Contar, sumar y promediar por grupo
+%   0:50-1:10  Centro y dispersión
+%   1:10-1:30  Crear variables nuevas: SI y BUSCARV
+%   1:30-1:40  Tus métricas clave
+%   1:40-1:45  Cierre
+%   1:45-2:00  Cuestionario en Moodle
+% NOTA: Es la segunda sesión del día: más Excel en vivo y menos diapositivas. Se trabaja
+% sobre el mismo archivo de la sesión 5 (tabla tFormulario). Archivos de apoyo:
+%   datos/formulario-limpio.csv  el respaldo ya limpio, para quien se perdió en la sesión 5
+%   datos/regiones.csv           la tabla pequeña para BUSCARV
+% Los números de las diapositivas salen de los datos de respaldo; si usas las respuestas
+% reales del grupo, lee en voz alta los que te salgan.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usetikzlibrary{matrix,fit}
+
+\title{Excel II: funciones}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 6}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{21 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center},
+  % Hoja de cálculo
+  hoja/.style={matrix of nodes, nodes in empty cells, ampersand replacement=\&,
+    row sep=-\pgflinewidth, column sep=-\pgflinewidth,
+    nodes={draw=lineagris, fill=white, minimum height=0.56cm, font=\scriptsize,
+           text depth=0.15ex, inner sep=2pt, anchor=center}},
+  enc/.style={fill=azulclaro, font=\scriptsize\bfseries, text=uadyazul},
+  nuevo/.style={fill=doradoclaro},
+  gris/.style={fill=lineagris!40, text=grisuave, font=\tiny},
+  punto/.style={circle, fill=uadyazul, inner sep=0pt, minimum size=0.3cm}}
+
+% Una fórmula en su recuadro
+\newcommand{\formula}[1]{\colorbox{azulclaro}{\strut\ttfamily\footnotesize #1}}
+
+% La ruta del analista: \ruta{primer paso resaltado}{último paso resaltado}
+\newcommand{\ruta}[2]{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave},
+  hoy/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \pgfmathtruncatemacro\dentro{(\i>=#1)*(\i<=#2)}
+    \ifnum\dentro=1
+      \node[paso,hoy] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \else
+      \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \fi
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=lineagris, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \path (p#1.north) -- (p#2.north) node[midway, above=3pt, font=\scriptsize\bfseries,
+        text=doradotexto] {Hoy};
+\end{tikzpicture}
+\end{center}}
+
+% Expectativa, datos y comparar (el epiciclo de la sesión 3)
+\newcommand{\epiciclo}[3]{%
+\begin{center}
+\begin{tikzpicture}[e/.style={caja, text width=3.3cm, minimum height=1.9cm}]
+  \node[e] (a) at (0,0)   {{\color{uadyazul}\Large\faLightbulb[regular]}\\[3pt]\textbf{Expectativa}\\{\scriptsize #1}};
+  \node[e] (b) at (4.4,0) {{\color{uadyazul}\Large\faTable}\\[3pt]\textbf{Datos}\\{\scriptsize #2}};
+  \node[e, fill=doradoclaro] (c) at (8.8,0) {{\color{doradotexto}\Large\faBalanceScale}\\[3pt]\textbf{Comparar}\\{\scriptsize #3}};
+  \draw[flecha] (a) -- (b);
+  \draw[flecha] (b) -- (c);
+\end{tikzpicture}
+\end{center}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{6}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Responder preguntas sobre tus datos con funciones de Excel y resumirlos con medidas de centro y dispersión.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Retomamos donde nos quedamos}
+% =====================================================================
+
+\begin{frame}{La ruta del analista}
+  \ruta{4}{4}
+  % NOTA: Antes ordenamos los datos; ahora calculamos. Pedir que abran el archivo de la
+  % sesión 5 con la tabla tFormulario. Quien se haya perdido puede usar
+  % datos/formulario-limpio.csv: abrirlo, Insertar → Tabla y nombrarla tFormulario.
+\end{frame}
+
+\begin{frame}{La pregunta que dejamos abierta}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}\centering\small
+      \begin{tabular}{@{}lc@{}}
+        \toprule
+        \textbf{Área} & \textbf{Promedio de tazas} \\
+        \midrule
+        Gobierno & ? \\
+        Educación & ? \\
+        Salud & ? \\
+        Finanzas o banca & ? \\
+        Comercio & ? \\
+        Tecnología & ? \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Con filtros: seis veces filtrar y anotar
+        \item Con una fórmula: \alert{una vez}, y se copia hacia abajo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Es la misma diapositiva con la que cerramos la sesión 5. Hoy la llenamos.
+\end{frame}
+
+\begin{frame}{Hoy construimos un reporte}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[caja, text width=3.6cm, minimum height=2.2cm] (d) at (0,0)
+      {{\color{uadyazul}\Large\faTable}\\[4pt]\textbf{Hoja de datos}\\{\scriptsize tFormulario, ordenada}};
+    \node[caja, text width=3.6cm, minimum height=2.2cm] (f) at (5,0)
+      {{\color{uadyazul}\Large\faCalculator}\\[4pt]\textbf{Fórmulas}\\{\scriptsize preguntas escritas para Excel}};
+    \node[caja, fill=doradoclaro, text width=3.6cm, minimum height=2.2cm] (r) at (10,0)
+      {{\color{doradotexto}\Large\faFile*[regular]}\\[4pt]\textbf{Hoja de reporte}\\{\scriptsize «resumen», para personas}};
+    \draw[flecha] (d) -- (f);
+    \draw[flecha] (f) -- (r);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}\nota{La tabla de datos no se toca: el reporte se calcula a partir de ella.}\end{center}
+  % NOTA: Conectar con la sesión 5: «Ordenado para analizar, bonito para presentar». Hoy
+  % hacemos la tabla bonita, pero calculada, no escrita a mano. Pedir que creen una hoja
+  % nueva llamada «resumen».
+\end{frame}
+
+% =====================================================================
+\section{Una fórmula es una pregunta}
+% =====================================================================
+
+\begin{frame}{Una fórmula es una pregunta}
+  \ideacentral{Una fórmula es una pregunta\\escrita en el idioma de Excel.}
+\end{frame}
+
+\begin{frame}{De la pregunta a la fórmula}
+  \begin{center}
+    {\Large ¿{\color{uadyazul}\textbf{Cuántas personas}} trabajan en {\color{doradotexto}\textbf{el área}} de {\color{matcha}\textbf{Educación}}?}
+    \par\vspace{1.4em}
+    {\Large\ttfamily =\textcolor{uadyazul}{CONTAR.SI.CONJUNTO}(\textcolor{doradotexto}{tFormulario[Área]},\textcolor{matcha}{"Educación"})}
+    \par\vspace{1.4em}
+    {\color{lineagris}\rule{0.6\textwidth}{0.6pt}}\par\vspace{0.6em}
+    {\color{uadyazul}\textbf{qué calcular}}\qquad
+    {\color{doradotexto}\textbf{dónde buscar}}\qquad
+    {\color{matcha}\textbf{qué condición}}
+  \end{center}
+  % NOTA: Escribirla en vivo en la hoja «resumen». El resultado es el mismo que dio el filtro
+  % en la sesión 5 (6 personas con los datos de respaldo). Mismo resultado, otra herramienta.
+\end{frame}
+
+\begin{frame}{Las piezas de una fórmula}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item {\color{uadyazul}\faEquals}\hspace{0.5em}Empieza siempre con \texttt{=}
+    \item {\color{uadyazul}\faFont}\hspace{0.5em}El nombre de la función dice \alert{qué calcular}
+    \item {\color{uadyazul}\faColumns}\hspace{0.5em}\formula{tFormulario[Área]} es la columna \texttt{Área} de la tabla: se escribe sola al dar clic
+    \item {\color{uadyazul}\faQuoteRight}\hspace{0.5em}El texto va entre comillas: \texttt{"Educación"}
+  \end{itemize}
+  % NOTA: Al escribir «=CONTAR.SI.CONJUNTO(» y seleccionar la columna con el mouse, Excel
+  % escribe tFormulario[Área]. Es la ventaja de haber convertido el rango en tabla.
+  % Separador: en Excel de México es la coma; si Excel no acepta la fórmula, prueben con
+  % punto y coma (configuración regional de España).
+\end{frame}
+
+\begin{frame}{Una fórmula para toda la columna}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={gris, minimum width=0.5cm}},
+          column 2/.style={nodes={text width=2.3cm}},
+          column 3/.style={nodes={text width=1.4cm, align=right}},
+          row 1/.style={nodes={gris}}] {
+           \& A \& B \\
+          1 \& |[enc]| Área \& |[enc]| Personas \\
+          2 \& Gobierno \& |[nuevo]| 2 \\
+          3 \& Educación \& |[nuevo]| 6 \\
+          4 \& Salud \& |[nuevo]| 8 \\
+          5 \& Finanzas o banca \& |[nuevo]| 5 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      En \texttt{B2}:\par\vspace{0.4em}
+      \formula{=CONTAR.SI.CONJUNTO(tFormulario[Área],A2)}\par\vspace{1em}
+      \begin{itemize}\setlength{\itemsep}{0.5em}
+        \item La condición ya no es un texto fijo: es la celda \texttt{A2}
+        \item Arrastra la fórmula hacia abajo y cada fila usa su propia área
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Escribir las áreas a mano en la columna A (o copiarlas del filtro). Arrastrar desde
+  % la esquina inferior derecha de B2. A2 cambia a A3, A4… sola; tFormulario[Área] no cambia.
+\end{frame}
+
+\begin{frame}{Cuando Excel se queja}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Error} & \textbf{Qué suele significar} \\
+    \midrule
+    \texttt{\#¿NOMBRE?} & La función está mal escrita \\
+    \texttt{\#¡VALOR!} & Hay texto donde iba un número \\
+    \texttt{\#¡DIV/0!} & Se promedió un grupo sin datos \\
+    \texttt{\#N/D} & \texttt{BUSCARV} no encontró lo que buscaba \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Un error no es un fracaso: es Excel diciéndote dónde mirar.}\end{center}
+  % NOTA: En Excel en inglés, #N/D se llama #N/A y #¿NOMBRE? es #NAME?.
+  % #¡VALOR! suele venir de los datos sucios de la sesión 5 («5 años» en lugar de 5).
+\end{frame}
+
+% =====================================================================
+\section{¿Cuántos? ¿Cuánto? Contar, sumar y promediar por grupo}
+% =====================================================================
+
+\begin{frame}{Tres preguntas, tres funciones}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.7}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{Usas\ldots} \\
+    \midrule
+    ¿\textbf{Cuántos} cumplen algo? & \texttt{CONTAR.SI.CONJUNTO} \\
+    ¿\textbf{Cuánto suman} los que cumplen algo? & \texttt{SUMAR.SI.CONJUNTO} \\
+    ¿\textbf{Cuánto en promedio} los que cumplen algo? & \texttt{PROMEDIO.SI.CONJUNTO} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \nota{«Conjunto» significa que aceptan una o varias condiciones.}
+  % NOTA: Existen también CONTAR.SI, SUMAR.SI y PROMEDIO.SI (una sola condición). No hace
+  % falta aprenderlas: las versiones .CONJUNTO hacen lo mismo y más.
+\end{frame}
+
+\begin{frame}{Dos condiciones a la vez}
+  {\color{doradotexto}\faQuestionCircle}\hspace{0.4em}\textbf{¿Cuántas personas de Salud toman 3 o más tazas al día?}\par\vspace{1em}
+  \begin{center}
+  \formula{=CONTAR.SI.CONJUNTO(tFormulario[Área],"Salud",}\par
+  \formula{\phantom{=CONTAR.SI.CONJUNTO(}tFormulario[Tazas],">=3")}
+  \end{center}
+  \vspace{0.8em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item Las condiciones van en pares: \alert{dónde buscar}, \alert{qué condición}
+    \item Para comparar números, la condición va entre comillas: \texttt{">=3"}, \texttt{"<2"}
+    \item Se cuentan solo las filas que cumplen \alert{todas} las condiciones
+  \end{itemize}
+  % NOTA: Con los datos de respaldo el resultado es 4. Es lo mismo que filtrar dos columnas
+  % a la vez, pero queda escrito y se actualiza solo si cambian los datos.
+\end{frame}
+
+\begin{frame}{Sumar y promediar por grupo}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={gris, minimum width=0.5cm}},
+          column 2/.style={nodes={text width=2.5cm}},
+          column 3/.style={nodes={text width=1.25cm, align=right}},
+          column 4/.style={nodes={text width=0.9cm, align=right}},
+          column 5/.style={nodes={text width=1.3cm, align=right}},
+          row 1/.style={nodes={gris}}] {
+           \& A \& B \& C \& D \\
+          1 \& |[enc]| Área \& |[enc]| Personas \& |[enc]| Tazas \& |[enc]| Promedio \\
+          2 \& Gobierno \& 2 \& |[nuevo]| 4 \& |[nuevo]| 2.0 \\
+          3 \& Educación \& 6 \& |[nuevo]| 15 \& |[nuevo]| 2.5 \\
+          4 \& Salud \& 8 \& |[nuevo]| 20 \& |[nuevo]| 2.9 \\
+          5 \& Finanzas o banca \& 5 \& |[nuevo]| 17 \& |[nuevo]| 3.4 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small En \texttt{C2}:\par\vspace{0.2em}
+      \formula{=SUMAR.SI.CONJUNTO(tFormulario[Tazas],}\par
+      \formula{\phantom{=}tFormulario[Área],A2)}\par\vspace{0.8em}
+      En \texttt{D2}:\par\vspace{0.2em}
+      \formula{=PROMEDIO.SI.CONJUNTO(tFormulario[Tazas],}\par
+      \formula{\phantom{=}tFormulario[Área],A2)}\par\vspace{0.8em}
+      \nota{Primero va la columna que se suma o se promedia; después, las condiciones.}
+    \end{column}
+  \end{columns}
+  % NOTA: El orden es la trampa más común: en SUMAR y PROMEDIO.SI.CONJUNTO lo que se calcula
+  % va primero. Para un decimal: Inicio → Disminuir decimales.
+  % Si alguien divide Tazas entre Personas en Salud le sale 2.5, no 2.9: una persona de Salud
+  % dejó vacías las tazas. PROMEDIO ignora las celdas vacías; la división no. Buen momento
+  % para recordar que un vacío no es un cero.
+\end{frame}
+
+\begin{frame}{Ahora tú: adivina primero}
+  \epiciclo{Escribe en el chat qué área crees que toma más café}%
+           {Completa la columna \texttt{Promedio} para todas las áreas}%
+           {¿Le atinaste? ¿Qué te sorprendió?}
+  \vspace{0.4em}
+  \begin{center}\nota{Ya tienes la respuesta que en la sesión 5 nos habría tomado seis filtros.}\end{center}
+  % NOTA: 3 minutos. Basta con arrastrar la fórmula de D2 hacia abajo. Con los datos de
+  % respaldo gana Finanzas o banca (3.4). Ojo con los grupos pequeños: Comercio tiene un
+  % promedio con una sola respuesta. Un promedio de una persona dice poco: hay que mirar
+  % también la columna Personas.
+\end{frame}
+
+% =====================================================================
+\section{Resumir una variable: centro y dispersión}
+% =====================================================================
+
+\begin{frame}{Dos preguntas para describir una columna}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}\centering
+      {\color{uadyazul}\fontsize{30}{34}\selectfont\faBullseye}\par\vspace{0.4em}
+      {\Large\color{uadyazul}Centro}\par\vspace{0.4em}
+      ¿Cuál es un valor típico?\par\vspace{0.4em}
+      \nota{media, mediana, moda}
+    \end{column}
+    \begin{column}{0.46\textwidth}\centering
+      {\color{uadyazul}\fontsize{30}{34}\selectfont\faArrowsAltH}\par\vspace{0.4em}
+      {\Large\color{uadyazul}Dispersión}\par\vspace{0.4em}
+      ¿Qué tan distintos son entre sí?\par\vspace{0.4em}
+      \nota{mínimo, máximo, rango, desviación estándar}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Son las \termino{medidas descriptivas}{summary statistics}: el primer resumen de cualquier análisis.}\end{center}
+  % NOTA: Bruce, capítulo 1. Un número de centro sin uno de dispersión cuenta la mitad de la
+  % historia.
+\end{frame}
+
+\begin{frame}{Tres formas de decir «lo típico»}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Medida} & \textbf{Qué es} & \textbf{En Excel} \\
+    \midrule
+    Media & La suma entre el número de datos & \texttt{PROMEDIO} \\
+    Mediana & El valor de en medio, al ordenar & \texttt{MEDIANA} \\
+    Moda & El valor que más se repite & \texttt{MODA.UNO} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: La moda sirve sobre todo para categorías («¿qué herramienta es la más usada?»). Para
+  % categorías en Excel se responde mejor contando con CONTAR.SI.CONJUNTO: MODA.UNO solo
+  % acepta números.
+\end{frame}
+
+\begin{frame}{¿Media o mediana?}
+  \begin{center}
+  \begin{tikzpicture}[x=0.75cm]
+    \draw[lineagris, line width=1pt] (0,0) -- (15.5,0);
+    \foreach \x in {0,5,10,15} \node[etiqueta, below=2pt] at (\x,0) {\x};
+    \foreach \x/\y in {0/1, 1/1, 1/2, 2/1, 2/2, 2/3, 3/1, 3/2, 4/1}
+      \node[punto] at (\x,\y*0.38) {};
+    \onslide<2->{\node[punto, fill=beni] at (15,0.38) {};}
+    \only<1>{\draw[uadydorado, line width=1.4pt] (2,-0.15) -- (2,1.5)
+               node[above, font=\scriptsize\bfseries, text=doradotexto] {media = mediana = 2};}
+    \only<2->{
+      \draw[matcha, line width=1.4pt] (2,-0.15) -- (2,1.5) node[above, font=\scriptsize\bfseries, text=matcha] {mediana = 2};
+      \draw[beni, line width=1.4pt] (3.3,-0.15) -- (3.3,2.1) node[above, font=\scriptsize\bfseries, text=beni] {media = 3.3};}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item<2-> Llega una persona que toma 15 tazas: la media salta, la mediana no se mueve
+    \item<2-> Con valores extremos, la mediana describe mejor «lo típico»
+  \end{itemize}
+  % NOTA: Nueve personas: 0, 1, 1, 2, 2, 2, 3, 3, 4 (media 2, mediana 2). Se suma una con 15:
+  % la media sube a 3.3 y la mediana sigue en 2. El ejemplo clásico es el ingreso: un
+  % millonario en la sala sube el promedio de todos. Valor extremo = \termino{valor atípico}{outlier}.
+\end{frame}
+
+\begin{frame}{El mismo promedio, dos historias}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}\centering
+      \begin{tikzpicture}[x=1.1cm]
+        \foreach \y/\g in {1.6/A, 0/B}{
+          \draw[lineagris, line width=1pt] (0,\y) -- (4.4,\y);
+          \node[font=\small\bfseries, text=uadyazul] at (-0.5,\y+0.3) {\g};
+          \foreach \x in {0,...,4} \node[etiqueta, below=1pt] at (\x,\y) {\x};}
+        \foreach \k in {1,...,5} \node[punto] at (2,1.6+\k*0.32) {};
+        \foreach \x/\k in {0/1, 0/2, 2/1, 4/1, 4/2} \node[punto] at (\x,\k*0.32) {};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Las dos oficinas toman 2 tazas en promedio
+        \item En A todos toman 2; en B van de 0 a 4
+        \item La \alert{dispersión} dice qué tanto se alejan del centro
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: A: 2, 2, 2, 2, 2 (desviación estándar 0). B: 0, 0, 2, 4, 4 (desviación estándar 2).
+  % Si fueras a comprar café para la oficina, ¿te sirve igual el promedio en los dos casos?
+\end{frame}
+
+\begin{frame}{Medidas de dispersión}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Medida} & \textbf{Qué es} & \textbf{En Excel} \\
+    \midrule
+    Mínimo y máximo & Los extremos & \texttt{MIN}, \texttt{MAX} \\
+    Rango & Máximo menos mínimo & \texttt{=MAX(\ldots)-MIN(\ldots)} \\
+    Desviación estándar & Qué tanto se alejan de la media & \texttt{DESVEST.M} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vfill
+  \nota{La desviación estándar está en las mismas unidades que los datos: «tazas».}
+  % NOTA: No hace falta la fórmula matemática. La idea: si es 0, todos son iguales; mientras
+  % más grande, más distintos. .M es de «muestra»: es la que se usa casi siempre.
+  % El rango depende solo de dos valores, por eso es sensible a los atípicos.
+\end{frame}
+
+\begin{frame}{Sigue conmigo: el resumen de las tazas}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=2.4cm}},
+          column 2/.style={nodes={text width=1.2cm, align=right}}] {
+          |[enc]| Medida \& |[enc]| Tazas \\
+          Personas \& |[nuevo]| 28 \\
+          Media \& |[nuevo]| 2.6 \\
+          Mediana \& |[nuevo]| 3 \\
+          Mínimo \& |[nuevo]| 0 \\
+          Máximo \& |[nuevo]| 5 \\
+          Desv. estándar \& |[nuevo]| 1.7 \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \small
+      \formula{=CONTAR(tFormulario[Tazas])}\par\vspace{0.3em}
+      \formula{=PROMEDIO(tFormulario[Tazas])}\par\vspace{0.3em}
+      \formula{=MEDIANA(tFormulario[Tazas])}\par\vspace{0.3em}
+      \formula{=MIN(tFormulario[Tazas])}\par\vspace{0.3em}
+      \formula{=MAX(tFormulario[Tazas])}\par\vspace{0.3em}
+      \formula{=DESVEST.M(tFormulario[Tazas])}
+    \end{column}
+  \end{columns}
+  % NOTA: CONTAR cuenta solo las celdas con números: por eso da 28 y no 30 (dos personas sin
+  % dato de tazas en el respaldo). Preguntar: ¿qué dice esto del grupo? La media y la mediana
+  % se parecen, así que no hay valores extremos fuertes; casi todos toman entre 1 y 4.
+\end{frame}
+
+\begin{frame}{Leer el resumen en voz alta}
+  \ideacentral{«El grupo toma unas 3 tazas al día;\\casi todos, entre 1 y 4».}
+  % NOTA: El paso de número a frase es lo que hace un analista. Pedir a dos o tres personas que
+  % lean el resumen con sus propias palabras. Esta frase es la semilla del storytelling de la
+  % sesión 9.
+\end{frame}
+
+% =====================================================================
+\section{Crear variables nuevas: SI y BUSCARV}
+% =====================================================================
+
+\begin{frame}{¿Cómo clasifico? La función SI}
+  {\color{doradotexto}\faQuestionCircle}\hspace{0.4em}\textbf{¿Quiénes toman mucho café?}\par\vspace{0.8em}
+  \begin{center}
+    {\Large\ttfamily =SI(\textcolor{uadyazul}{[@Tazas]>=3},\textcolor{matcha}{"Alto"},\textcolor{beni}{"Bajo"})}
+    \par\vspace{0.8em}
+    {\color{uadyazul}\textbf{condición}}\qquad
+    {\color{matcha}\textbf{si se cumple}}\qquad
+    {\color{beni}\textbf{si no se cumple}}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \texttt{[@Tazas]} significa «las tazas \alert{de esta fila}»
+    \item Escríbela en una columna nueva de la tabla, \texttt{Consumo}: se llena sola hacia abajo
+  \end{itemize}
+  % NOTA: Agregar la columna a la derecha de tFormulario: escribir «Consumo» en el encabezado
+  % y la fórmula en la primera fila. Excel la copia a toda la columna (columna calculada).
+  % El 3 es una decisión del analista, no una verdad: hay que decir por qué se eligió.
+  % Las celdas vacías cuentan como 0, así que quedan en «Bajo». Si alguien pregunta, se
+  % puede escribir =SI([@Tazas]="","",SI([@Tazas]>=3,"Alto","Bajo")), pero no es necesario.
+\end{frame}
+
+\begin{frame}{Una variable nueva, una pregunta nueva}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}
+        \matrix (m) [hoja,
+          column 1/.style={nodes={text width=1.9cm}},
+          column 2/.style={nodes={text width=0.9cm, align=right}},
+          column 3/.style={nodes={text width=1.3cm}}] {
+          |[enc]| Área \& |[enc]| Tazas \& |[enc, fill=doradoclaro, text=doradotexto]| Consumo \\
+          Salud \& 2 \& |[nuevo]| Bajo \\
+          Finanzas \& 4 \& |[nuevo]| Alto \\
+          Educación \& 3 \& |[nuevo]| Alto \\
+          Gobierno \& 0 \& |[nuevo]| Bajo \\
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      Ahora puedes contar por la nueva columna:\par\vspace{0.6em}
+      \formula{=CONTAR.SI.CONJUNTO(}\par
+      \formula{\phantom{=}tFormulario[Consumo],"Alto")}\par\vspace{0.8em}
+      \nota{Crear una columna con SI y luego contar es un patrón que vas a usar mucho.}
+    \end{column}
+  \end{columns}
+  % NOTA: Con los datos de respaldo son 15 personas con consumo alto: el mismo número que el
+  % reto de la sesión 5 con el filtro «mayor o igual que 3». Otra vez, mismo resultado.
+\end{frame}
+
+\begin{frame}{¿Cómo traigo un dato de otra tabla?}
+  \begin{center}
+  \begin{tikzpicture}
+    \matrix (a) [hoja,
+      column 1/.style={nodes={text width=1.6cm}},
+      column 2/.style={nodes={text width=1.9cm}}] {
+      |[enc]| Municipio \& |[enc, fill=doradoclaro, text=doradotexto]| Región \\
+      Progreso \& |[nuevo]| ? \\
+      Mérida \& |[nuevo]| ? \\
+      Valladolid \& |[nuevo]| ? \\
+    };
+    \matrix (b) [hoja, right=2.6cm of a,
+      column 1/.style={nodes={text width=1.6cm}},
+      column 2/.style={nodes={text width=1.9cm}}] {
+      |[enc]| Municipio \& |[enc]| Región \\
+      Mérida \& Metropolitana \\
+      Kanasín \& Metropolitana \\
+      Progreso \& Costa \\
+      Valladolid \& Oriente \\
+    };
+    \node[etiqueta, above=3pt of a] {tFormulario};
+    \node[etiqueta, above=3pt of b] {tRegiones};
+    \draw[flecha] (a-2-2.east) to[out=0, in=180] node[etiqueta, above=3pt, pos=0.62] {busca «Progreso»} (b-4-1.west);
+    \draw[flecha] (b-4-2.south) to[out=-90, in=-60] node[etiqueta, below, pos=0.5] {trae «Costa»} (a-2-2.south);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.6em}
+  {\centering\nota{Es el paso «unir la zona» del caso del café de la sesión 2.}\par}
+  % NOTA: La tabla de regiones está en datos/regiones.csv. Copiarla a una hoja nueva
+  % «regiones», convertirla en tabla y llamarla tRegiones. Si el grupo tiene otros municipios,
+  % agregar las filas que falten. En la vida real esta tabla viene de otra fuente (por ejemplo,
+  % un catálogo del INEGI).
+\end{frame}
+
+\begin{frame}{La función BUSCARV}
+  \begin{center}
+    {\large\ttfamily =BUSCARV(\textcolor{uadyazul}{[@Municipio]},\textcolor{doradotexto}{tRegiones},\textcolor{matcha}{2},\textcolor{beni}{FALSO})}
+  \end{center}
+  \vspace{0.6em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item {\color{uadyazul}\textbf{Qué busco:}} el municipio de esta fila
+    \item {\color{doradotexto}\textbf{Dónde lo busco:}} en la primera columna de \texttt{tRegiones}
+    \item {\color{matcha}\textbf{Qué columna me traigo:}} la 2, \texttt{Región}
+    \item {\color{beni}\textbf{FALSO:}} solo coincidencias exactas
+  \end{enumerate}
+  % NOTA: Crear la columna Región en tFormulario y escribir la fórmula en la primera fila.
+  % Siempre FALSO: con VERDADERO, Excel busca valores aproximados y puede traer una región
+  % equivocada sin avisar. BUSCARV busca solo en la primera columna de la tabla.
+  % En Excel 365 existe BUSCARX, más flexible; BUSCARV funciona en todas las versiones.
+\end{frame}
+
+\begin{frame}{Cuando aparece \#N/D}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{beni}\fontsize{40}{44}\selectfont\faSearchMinus}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item \texttt{\#N/D}: el municipio no está en \texttt{tRegiones}
+        \item O está escrito distinto: «merida» no es «Mérida»
+        \item Por eso limpiamos \alert{antes} de calcular
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Si alguien no limpió en la sesión 5, aquí lo ve: BUSCARV falla con «merida». Es la
+  % mejor justificación de por qué la sesión 5 importaba. Probarlo en vivo: escribir «merida»
+  % en una celda de Municipio y ver aparecer #N/D.
+\end{frame}
+
+\begin{frame}{Y la nueva variable también se cuenta}
+  {\color{doradotexto}\faQuestionCircle}\hspace{0.4em}\textbf{¿Cuántas personas vienen de fuera de la zona metropolitana?}\par\vspace{1em}
+  \begin{center}
+    \formula{=CONTAR.SI.CONJUNTO(tFormulario[Región],"<>Metropolitana")}
+  \end{center}
+  \vspace{0.8em}
+  \nota{\texttt{"<>"} significa «distinto de».}
+  % NOTA: Cierre del bloque: SI y BUSCARV crean columnas; CONTAR, SUMAR y PROMEDIO.SI.CONJUNTO
+  % las resumen. Crear y resumir: así se ve casi todo análisis descriptivo.
+\end{frame}
+
+% =====================================================================
+\section{Tus métricas clave}
+% =====================================================================
+
+\begin{frame}{¿Qué hace que una métrica sea clave?}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item {\color{uadyazul}\faQuestionCircle}\hspace{0.5em}Responde una parte de \alert{tu pregunta}, no cualquier pregunta
+    \item {\color{uadyazul}\faCommentDots[regular]}\hspace{0.5em}Se puede decir en una frase: «el 50\,\% del grupo toma 3 o más tazas»
+    \item {\color{uadyazul}\faBalanceScale}\hspace{0.5em}Se puede comparar: entre grupos, contra el total o contra lo que esperabas
+  \end{itemize}
+  % NOTA: Volver a la ficha del proyecto (actividad 03): la pregunta del proyecto decide qué
+  % métricas importan. Calcular todo lo posible no es analizar.
+\end{frame}
+
+\begin{frame}{Ejemplo: cinco métricas del grupo}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}l l r@{}}
+    \toprule
+    \textbf{Pregunta} & \textbf{Función} & \textbf{Resultado} \\
+    \midrule
+    ¿Cuántos contestaron? & \texttt{CONTARA} & 30 \\
+    ¿Cuántas tazas es lo típico? & \texttt{MEDIANA} & 3 \\
+    ¿Qué tanto varía? & \texttt{DESVEST.M} & 1.7 \\
+    ¿Qué área toma más café? & \texttt{PROMEDIO.SI.CONJUNTO} & Finanzas, 3.4 \\
+    ¿Cuántos tienen consumo alto? & \texttt{SI} + \texttt{CONTAR.SI.CONJUNTO} & 15 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Así debe verse la actividad para el portafolio, pero con su propio dataset.
+  % CONTARA cuenta celdas no vacías (texto o números): sirve para contar filas.
+\end{frame}
+
+\begin{frame}{Tu chuleta del analista}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.12}\small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{En Excel usas\ldots} \\
+    \midrule
+    \color{grisuave}¿Mis datos están listos? & \color{grisuave}Las tres reglas de los datos ordenados \\
+    \color{grisuave}¿Hay valores escritos distinto? & \color{grisuave}El filtro como lupa y Buscar y reemplazar \\
+    \color{grisuave}¿Quién está arriba? ¿Cuántos cumplen algo? & \color{grisuave}Ordenar y filtrar \\
+    \midrule
+    ¿Cuántos por grupo? & \texttt{CONTAR.SI.CONJUNTO} \\
+    ¿Cuánto suman o promedian por grupo? & \texttt{SUMAR} y \texttt{PROMEDIO.SI.CONJUNTO} \\
+    ¿Qué es lo típico? & \texttt{PROMEDIO}, \texttt{MEDIANA} \\
+    ¿Qué tanto varía? & \texttt{MIN}, \texttt{MAX}, \texttt{DESVEST.M} \\
+    ¿Cómo clasifico? & \texttt{SI} \\
+    ¿Cómo traigo un dato de otra tabla? & \texttt{BUSCARV} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: En gris lo de la sesión 5; en negro lo de hoy. En la sesión 7 se agregan las
+  % tablas dinámicas.
+\end{frame}
+
+\begin{frame}{Dónde quedamos}
+  \ruta{2}{4}
+  % NOTA: En un solo día recorrimos revisar, ordenar y calcular. En la sesión 7 (martes)
+  % exploramos con tablas dinámicas: la tabla «resumen» de hoy se arma en segundos.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Una fórmula es una pregunta: \texttt{CONTAR}, \texttt{SUMAR} y \texttt{PROMEDIO.SI.CONJUNTO} responden «¿cuántos?», «¿cuánto?» y «¿cuánto en promedio?» por grupo.
+    \item Un resumen necesita centro y dispersión; con valores extremos, la mediana describe mejor lo típico.
+    \item \texttt{SI} y \texttt{BUSCARV} crean variables nuevas, y funcionan bien solo si los datos están limpios.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/06-funciones-excel.md}
+    \item Una hoja \texttt{resumen} con \textbf{5 métricas clave} de tu dataset, calculadas con fórmulas
+    \item Al menos una por grupo (\texttt{.SI.CONJUNTO}) y una medida de dispersión
+    \item Por cada métrica, una línea: qué pregunta de tu proyecto responde
+    \item Captura de la hoja \texttt{resumen}
+  \end{portafolio}
+  % NOTA: Para que se vean las fórmulas en la captura: Fórmulas → Mostrar fórmulas. Es
+  % opcional; basta con el resultado. El .xlsx actualizado va en archivos/.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Bruce, Bruce y Gedeck, \emph{Practical Statistics for Data Scientists}}
+    \lectura{Peng y Matsui, \emph{The Art of Data Science}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

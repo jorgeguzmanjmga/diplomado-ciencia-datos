@@ -1,0 +1,568 @@
+% =====================================================================
+%  Sesión 9 · Storytelling con datos
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, sábado 9:00-11:00):
+%   0:00-0:15  Del gráfico a la historia
+%   0:15-0:40  El contexto: quién, qué y cómo
+%   0:40-1:00  La gran idea
+%   1:00-1:20  La estructura de la historia
+%   1:20-1:40  El storyboard (con el caso completo)
+%   1:40-1:45  Cierre
+%   1:45-2:00  Cuestionario en Moodle
+% NOTA: Mismos datos de la sesión 8: ../sesion_8/datos/gapminder.csv. No hay demo en
+%   Excel: hoy se trabaja con papel y pluma (el storyboard).
+% NOTA: «Sur de África» = Botsuana, Lesoto, Namibia, Sudáfrica, Suazilandia, Zambia y
+%   Zimbabue (7 países, 75 millones de personas en 2007). «Resto de África» = los otros 45.
+%   Promedios simples por país, como en la sesión 8.
+% NOTA: La causa (la epidemia de VIH/sida) NO está en los datos: es contexto que aporta
+%   quien conoce el tema. Decirlo así en clase: los datos muestran la caída; el porqué
+%   se investiga fuera de la tabla.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\title{Storytelling con datos}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 9}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{28 de noviembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Diagramas propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center},
+  cuadro/.style={rounded corners=4pt, draw=lineagris, line width=0.9pt, fill=white,
+    minimum width=3.15cm, minimum height=2.5cm}}
+
+% La ruta del analista: \ruta{primer paso resaltado}{último paso resaltado}
+\newcommand{\ruta}[2]{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave},
+  hoy/.style={fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \pgfmathtruncatemacro\dentro{(\i>=#1)*(\i<=#2)}
+    \ifnum\dentro=1
+      \node[paso,hoy] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \else
+      \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \fi
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=lineagris, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \path (p#1.north) -- (p#2.north) node[midway, above=3pt, font=\scriptsize\bfseries,
+        text=doradotexto] {Hoy};
+\end{tikzpicture}
+\end{center}}
+
+% Estilo base de las gráficas (igual que en la sesión 8)
+\pgfplotsset{
+  base/.style={tick label style={font=\scriptsize, text=tinta}, label style={font=\scriptsize, text=grisuave},
+    axis line style={grisuave}, tick style={draw=none}, /pgf/number format/1000 sep={,}},
+  gris/.style={fill=grisuave!45, draw=none, bar shift=0pt},
+  resalta/.style={fill=uadydorado, draw=none, bar shift=0pt},
+  anios/.style={xmin=1952, xmax=2007, xtick={1952,1967,1982,1997,2007},
+    xticklabel style={/pgf/number format/1000 sep={}}, axis x line*=bottom, axis y line*=left,
+    clip=false, every axis plot/.append style={line width=1.2pt, mark=none}}}
+
+% Datos por año (esperanza de vida promedio)
+\newcommand{\africa}{(1952,39.1) (1957,41.3) (1962,43.3) (1967,45.3) (1972,47.5) (1977,49.6) (1982,51.6) (1987,53.3) (1992,53.6) (1997,53.6) (2002,53.3) (2007,54.8)}
+\newcommand{\sur}{(1952,44.0) (1957,46.5) (1962,48.7) (1967,50.5) (1972,52.7) (1977,55.0) (1982,57.4) (1987,59.0) (1992,58.8) (1997,52.7) (2002,45.6) (2007,45.9)}
+\newcommand{\resto}{(1952,38.4) (1957,40.5) (1962,42.5) (1967,44.5) (1972,46.6) (1977,48.7) (1982,50.7) (1987,52.5) (1992,52.8) (1997,53.8) (2002,54.5) (2007,56.2)}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{9}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Convertir un hallazgo en una historia:\\para quién, con qué mensaje y en qué orden.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Del gráfico a la historia}
+% =====================================================================
+
+\begin{frame}{La ruta del analista}
+  \ruta{6}{6}
+  % NOTA: El jueves fue el gráfico: elegirlo y limpiarlo. Hoy es la historia: para quién es
+  % y en qué orden se cuenta. Seguimos en «Comunicar».
+\end{frame}
+
+\begin{frame}{La pregunta que dejamos abierta}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[base, anios, width=7cm, height=4.8cm, ymin=35, ymax=60, ytick={40,50,60}]
+          \addplot[uadydorado, line width=2pt] coordinates {\africa};
+          \draw[grisuave, dashed] (axis cs:1987,35) -- (axis cs:1987,60);
+          \draw[grisuave, dashed] (axis cs:2002,35) -- (axis cs:2002,60);
+          \node[font=\tiny, text=grisuave] at (axis cs:1994.5,58) {¿Qué pasó aquí?};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{Esperanza de vida promedio en África (años)}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \ideacentral{¿Por qué África se detuvo entre 1987 y 2002?}
+    \end{column}
+  \end{columns}
+  % NOTA: Es la línea dorada de la sesión 8. Pedir hipótesis en el chat (guerras, hambrunas,
+  % enfermedades...). Responderla es parte del caso de hoy: no adelantar todavía.
+\end{frame}
+
+\begin{frame}{Caperucita, contada como hechos}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Caperucita camina 800 m hasta la casa de su abuela
+    \item Un lobo llega antes y se come a la abuela
+    \item Caperucita llega a las 2 p.\,m. y hace 3 preguntas
+    \item Un leñador llega y vence al lobo
+  \end{enumerate}
+  \vfill
+  \begin{center}\alert{¿Te emocionó?}\end{center}
+  % NOTA: Todos conocen el cuento, pero contado como lista de hechos no engancha. Así son
+  % muchos reportes: datos en orden, sin personaje, sin problema y sin final.
+\end{frame}
+
+\begin{frame}{Los datos informan, las historias convencen}
+  \ideacentral{Un gráfico claro dice qué pasó.\\Una historia dice por qué importa\\y qué hacer.}
+  % NOTA: No se trata de inventar ni de exagerar: la historia es el orden y el propósito
+  % que le damos a los mismos datos.
+\end{frame}
+
+% =====================================================================
+\section{El contexto: quién, qué y cómo}
+% =====================================================================
+
+\begin{frame}{Tres preguntas antes de abrir Excel}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.6cm, minimum height=2.4cm}]
+    \node[c] (a) at (0,0)   {{\color{uadyazul}\Large\faUsers}\\[4pt]\textbf{¿Quién?}\\{\scriptsize ¿Quién decide con esto?}};
+    \node[c] (b) at (4.5,0) {{\color{uadyazul}\Large\faBullseye}\\[4pt]\textbf{¿Qué?}\\{\scriptsize ¿Qué necesito que sepa o que haga?}};
+    \node[c, fill=doradoclaro] (c) at (9,0) {{\color{doradotexto}\Large\faChartBar}\\[4pt]\textbf{¿Cómo?}\\{\scriptsize ¿Qué datos lo muestran?}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Knaflic, capítulo 1. El orden importa: primero la persona, luego el mensaje y al
+  % final los datos. Casi siempre lo hacemos al revés: abrimos Excel y luego vemos qué sale.
+\end{frame}
+
+\begin{frame}{Las preguntas de la sesión 2, de regreso}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{grisuave}\faArrowRight}\hspace{0.4em}\textbf{Al empezar} \nota{(sesión 2)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Una \textbf{decisión}
+        \item se vuelve una pregunta de \textbf{datos}
+        \item y una \textbf{tarea}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{uadydorado}\faArrowLeft}\hspace{0.4em}\textbf{Al terminar} \nota{(hoy)}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item El \textbf{hallazgo}
+        \item vuelve a la persona que \textbf{decide}
+        \item con una \textbf{acción} concreta
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{El proyecto empieza y termina con alguien que tiene que decidir.}\end{center}
+  % NOTA: Es el ciclo completo de CRISP-DM: empezamos en «entender el negocio» y cerramos
+  % entregando algo que se pueda usar.
+\end{frame}
+
+\begin{frame}{¿Quién? Una persona, no «todos»}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{beni}\faTimesCircle}\hspace{0.4em}\textbf{Demasiado amplio}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item «El público en general»
+        \item «Cualquier interesado»
+        \item «La empresa»
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{matcha}\faCheckCircle}\hspace{0.4em}\textbf{Específico}\par\vspace{0.5em}
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item «La directora de compras»
+        \item «El comité que aprueba el presupuesto»
+        \item «Mi jefe, que no conoce el tema»
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Pista: busca a quien \textbf{toma la decisión}. ¿Qué sabe del tema? ¿Qué le preocupa?}\end{center}
+  % NOTA: No es lo mismo hablarle a un compañero de trabajo que a un director o a un
+  % cliente: cambia el detalle, el lenguaje y el tono.
+\end{frame}
+
+\begin{frame}{¿Qué? Que sepa algo\ldots{} o que haga algo}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faBullseye}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Pregúntate: \alert{¿qué quiero que haga después de verlo?}
+        \item Aprobar, cambiar, investigar, dejar de hacer algo
+        \item Si no hay ninguna acción, pregúntate si hace falta la presentación
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Aunque a veces solo se informa, casi siempre hay una acción detrás. Si no
+  % sabes cuál es, la audiencia tampoco lo va a saber.
+\end{frame}
+
+\begin{frame}{El caso de hoy}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.6cm, minimum height=2.6cm, align=left}]
+    \node[c] (a) at (0,0)   {\textbf{¿Quién?}\\[3pt]{\scriptsize El comité de una fundación de salud que decide a qué región enviar un programa}};
+    \node[c] (b) at (4.5,0) {\textbf{¿Qué?}\\[3pt]{\scriptsize Que apruebe enviarlo al sur de África}};
+    \node[c, fill=doradoclaro] (c) at (9,0) {\textbf{¿Cómo?}\\[3pt]{\scriptsize Esperanza de vida de Gapminder, 1952 a 2007}};
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Imagina que es 2008 y trabajas para esa fundación.}\end{center}
+  % NOTA: El caso es imaginario pero los datos son reales. El comité no son expertos en
+  % datos: necesitan entender rápido y decidir.
+\end{frame}
+
+\begin{frame}{Lo que encontramos al seguir explorando}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.62\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[base, anios, width=7.4cm, height=5cm, ymin=35, ymax=62, ytick={40,50,60}]
+          \addplot[grisuave!70] coordinates {\resto};
+          \addplot[uadydorado, line width=2pt] coordinates {\sur};
+          \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,56.2) {Resto de África};
+          \node[font=\tiny\bfseries, text=doradotexto, anchor=west] at (axis cs:2007,45.9) {Sur de África};
+        \end{axis}
+      \end{tikzpicture}
+      \par\nota{Esperanza de vida promedio (años)}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item El resto de África \textbf{siguió subiendo}
+        \item El sur \alert{cayó 13 años} entre 1987 y 2002
+        \item Zimbabue perdió 22 años
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Esta es la respuesta a la pregunta abierta: el promedio de África se «detuvo»
+  % porque una parte subía y otra se desplomaba. Ejemplo perfecto de «desafía tu
+  % respuesta» (sesión 7). Sur: 59.0 en 1987 → 45.6 en 2002. Zimbabue: 62.4 → 40.0.
+  % La causa (VIH/sida) no está en los datos: es contexto que hay que investigar y citar.
+\end{frame}
+
+% =====================================================================
+\section{La gran idea}
+% =====================================================================
+
+\begin{frame}{La gran idea}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadydorado}\fontsize{40}{44}\selectfont\faLightbulb[regular]}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      Tu mensaje en \alert{una sola frase} que:
+      \begin{enumerate}\setlength{\itemsep}{0.6em}
+        \item Dice \textbf{qué encontraste}
+        \item Dice \textbf{qué hacer}
+        \item Dice \textbf{qué está en juego}
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  % NOTA: Knaflic la llama «the big idea». Debe ser una oración completa, con tu punto de
+  % vista: no un tema («la esperanza de vida en África») sino una postura.
+\end{frame}
+
+\begin{frame}{Del dato a la gran idea}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.6cm, minimum height=2.3cm}]
+    \node[c] (a) at (0,0)   {{\color{uadyazul}\faTable}\hspace{0.3em}\textbf{Tabla}\\[3pt]{\scriptsize Sur de África: 59.0, 58.8, 52.7, 45.6\ldots}};
+    \node[c] (b) at (4.5,0) {{\color{uadyazul}\faSearch}\hspace{0.3em}\textbf{Hallazgo}\\[3pt]{\scriptsize El sur cayó 13 años mientras el resto subía}};
+    \node[c, fill=doradoclaro] (c) at (9,0) {{\color{doradotexto}\faLightbulb[regular]}\hspace{0.3em}\textbf{Gran idea}\\[3pt]{\scriptsize Hallazgo + qué hacer + qué está en juego}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Sesión 7: grupo, número y comparación. Hoy le sumamos la acción.}\end{center}
+\end{frame}
+
+\begin{frame}{Una plantilla}
+  \begin{center}
+  \begin{beamercolorbox}[wd=0.85\textwidth,sep=1em,rounded=true]{block body alerted}
+    \large\centering
+    {\color{doradotexto}[Hallazgo]}; por eso recomendamos {\color{doradotexto}[acción]}\\
+    para {\color{doradotexto}[lo que se gana o se evita]}.
+  \end{beamercolorbox}
+  \end{center}
+  % NOTA: No es obligatoria, pero ayuda a que nadie se quede sin acción o sin lo que está
+  % en juego. Pedir que la llenen con su proyecto en el chat al final de la sección.
+\end{frame}
+
+\begin{frame}{La gran idea del caso}
+  \ideacentral{En el sur de África se perdieron 13 años de vida en 15 años, mientras el resto del continente seguía avanzando; recomendamos enviar ahí el programa, donde cada año de vida que se recupere cuenta más.}
+  % NOTA: Revisar las tres partes con el grupo: qué encontraste (cayó 13 años), qué hacer
+  % (enviar el programa ahí), qué está en juego (recuperar años de vida de 75 millones
+  % de personas). Es larga: está bien, es una frase para ti, no un título.
+\end{frame}
+
+\begin{frame}{La historia de 3 minutos}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faStopwatch}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Si solo tuvieras \alert{3 minutos}, ¿qué dirías?
+        \item Sin diapositivas y sin gráficos
+        \item Si no puedes contarlo así, todavía no está listo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Pasa mucho: la junta se acorta o el director llega tarde. Con la historia de 3
+  % minutos ya no dependes de las diapositivas. Ejercicio rápido: que alguien cuente el
+  % caso en voz alta en un minuto.
+\end{frame}
+
+% =====================================================================
+\section{La estructura de la historia}
+% =====================================================================
+
+\begin{frame}{Inicio, desarrollo y final}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.6cm, minimum height=2.6cm}]
+    \node[c] (a) at (0,0)   {\textbf{Inicio}\\[4pt]{\scriptsize El contexto y el problema, en términos de tu audiencia}};
+    \node[c] (b) at (4.5,0) {\textbf{Desarrollo}\\[4pt]{\scriptsize La evidencia: los datos que muestran qué cambió}};
+    \node[c, fill=doradoclaro] (c) at (9,0) {\textbf{Final}\\[4pt]{\scriptsize Qué tiene que hacer tu audiencia}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Es la estructura de siempre: planteamiento, nudo y desenlace (Aristóteles). En
+  % Caperucita: la niña va con la abuela, aparece el lobo, llega el leñador.
+\end{frame}
+
+\begin{frame}{Toda historia tiene tensión}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={caja, text width=3.6cm, minimum height=2cm}]
+    \node[c] (a) at (0,0)   {\textbf{Todo iba bien}\\{\scriptsize África ganaba años de vida}};
+    \node[c, fill=doradoclaro] (b) at (4.5,0) {\textbf{Algo lo rompe}\\{\scriptsize El sur cae 13 años}};
+    \node[c] (c) at (9,0)   {\textbf{¿Qué hacemos?}\\{\scriptsize La recomendación}};
+    \draw[flecha] (a) -- (b);
+    \draw[flecha] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Sin un problema, no hay historia: solo un reporte.}\end{center}
+  % NOTA: La tensión es lo que hace que la audiencia quiera saber el final. En los
+  % negocios suele ser un riesgo, una oportunidad o algo que cambió.
+\end{frame}
+
+\begin{frame}{El final: un llamado a la acción}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\color{beni}\faTimesCircle}\hspace{0.4em}\textbf{Final abierto}\par\vspace{0.5em}
+      «Como vemos, la situación en el sur de África es compleja.»
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{matcha}\faCheckCircle}\hspace{0.4em}\textbf{Llamado a la acción}\par\vspace{0.5em}
+      «Les pedimos aprobar hoy que el programa empiece en Zimbabue y Botsuana.»
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}\nota{Quién, qué y cuándo. Que nadie salga preguntándose «¿y entonces?».}\end{center}
+  % NOTA: Zimbabue y Botsuana son los que más años perdieron (22 y 17). Un buen final
+  % pide algo concreto, a alguien concreto, con fecha.
+\end{frame}
+
+\begin{frame}{Di lo que vas a decir, dilo y repítelo}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item \textbf{Al inicio}: la gran idea, en una frase
+    \item \textbf{En medio}: la evidencia, paso a paso
+    \item \textbf{Al final}: la gran idea otra vez, con la acción
+  \end{enumerate}
+  % NOTA: Knaflic lo llama «bing, bang, bongo». Repetir no es aburrir: es lo que hace que
+  % el mensaje se quede. Con directivos con poco tiempo, empezar por la gran idea es aún
+  % más importante.
+\end{frame}
+
+% =====================================================================
+\section{El storyboard}
+% =====================================================================
+
+\begin{frame}{Primero en papel}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.3\textwidth}\centering
+      {\color{uadyazul}\fontsize{40}{44}\selectfont\faStickyNote[regular]}
+    \end{column}
+    \begin{column}{0.66\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item \termino{Storyboard}{guion gráfico}: la historia en 3 a 5 cuadros
+        \item Cada cuadro: \alert{una idea} y un boceto del gráfico
+        \item En papel o notas adhesivas, antes de abrir cualquier programa
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: En papel se borra y se reordena sin costo. En Excel nos enamoramos del gráfico
+  % que ya hicimos. Así hacen las películas: primero dibujan las escenas.
+\end{frame}
+
+\begin{frame}{El storyboard del caso}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \x/\etapa/\icono/\texto [count=\i] in {
+        0/Inicio/\faHeartbeat/El mundo ganó 18 años de vida,
+        3.6/Desarrollo/\faChartBar/África va 23 años atrás,
+        7.2/Desarrollo/\faChartLine/El sur cayó 13 años,
+        10.8/Final/\faHandPointRight/Enviar el programa al sur}{
+      \node[cuadro] (q\i) at (\x,0) {};
+      \node[font=\scriptsize\bfseries, text=doradotexto, anchor=north west] at ([shift={(3pt,-3pt)}]q\i.north west) {\i\ \etapa};
+      \node[text=uadyazul] at ([yshift=2pt]q\i.center) {\LARGE\icono};
+      \node[font=\scriptsize, text width=2.8cm, align=center, anchor=south] at ([yshift=4pt]q\i.south) {\texto};
+    }
+    \foreach \i in {1,2,3}{\pgfmathtruncatemacro\j{\i+1}
+      \draw[flecha] (q\i.east) -- (q\j.west);}
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  \begin{center}\nota{Número grande \textperiodcentered{} barras \textperiodcentered{} líneas \textperiodcentered{} la recomendación}\end{center}
+  % NOTA: Cada cuadro usa un gráfico de la chuleta de la sesión 8. El mundo: 49 → 67 años
+  % (1952-2007). África 23 años menos que Europa: el gráfico final de la sesión 8.
+\end{frame}
+
+\begin{frame}{Los títulos cuentan la historia}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item En 50 años, el mundo ganó 18 años de vida
+    \item Pero en África se vive 23 años menos que en Europa
+    \item Y en el sur de África se perdieron 13 años entre 1987 y 2002
+    \item Proponemos empezar el programa en Zimbabue y Botsuana
+  \end{enumerate}
+  \vfill
+  \begin{center}\nota{Prueba: si alguien lee \textbf{solo los títulos}, ¿entiende el mensaje?}\end{center}
+  % NOTA: Es la regla 5 de la sesión 8 (el título dice el hallazgo) aplicada a toda la
+  % presentación. Si los títulos fueran «Gráfico 1», «Datos de África»..., la prueba falla.
+\end{frame}
+
+\begin{frame}{Un cuadro terminado}
+  \vspace*{0pt}{\large\color{tinta}\textbf{En el sur de África se perdieron 13 años de vida entre 1987 y 2002}}\par
+  \nota{Esperanza de vida promedio (años). Sur: Botsuana, Lesoto, Namibia, Sudáfrica, Suazilandia, Zambia y Zimbabue.}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[base, anios, width=10cm, height=4.6cm, ymin=35, ymax=62, ytick={40,50,60}]
+      \addplot[grisuave!70] coordinates {\resto};
+      \addplot[uadydorado, line width=2pt] coordinates {\sur};
+      \fill[uadydorado] (axis cs:1987,59.0) circle (2.2pt) (axis cs:2002,45.6) circle (2.2pt);
+      \node[font=\tiny\bfseries, text=doradotexto, anchor=south] at (axis cs:1987,59.0) {59.0};
+      \node[font=\tiny\bfseries, text=doradotexto, anchor=north] at (axis cs:2002,45.6) {45.6};
+      \node[font=\tiny, text=grisuave, anchor=west] at (axis cs:2007,56.2) {Resto de África};
+      \node[font=\tiny\bfseries, text=doradotexto, anchor=west] at (axis cs:2007,45.9) {Sur de África};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Todo lo de la sesión 8: líneas para el tiempo, gris y un color, etiquetas
+  % directas, solo los dos valores que importan y el título que dice el hallazgo.
+\end{frame}
+
+\begin{frame}{Revisa tu historia}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item ¿Sé \textbf{quién} decide y \textbf{qué} quiero que haga?
+    \item ¿Puedo decir la \textbf{gran idea} en una frase?
+    \item ¿Hay un \textbf{problema} que crea tensión?
+    \item ¿Leyendo \textbf{solo los títulos} se entiende?
+    \item ¿Termina con una \textbf{acción concreta}?
+  \end{enumerate}
+  % NOTA: Esta lista sirve para la actividad del portafolio y para la presentación final
+  % de la sesión 15.
+\end{frame}
+
+\begin{frame}{Tu chuleta del analista}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.08}\small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Si te preguntas\ldots} & \textbf{Usas\ldots} \\
+    \midrule
+    \color{grisuave}¿Cómo se ve todo por grupo, de un vistazo? & \color{grisuave}Tabla dinámica \\
+    \color{grisuave}¿Qué gráfico uso? & \color{grisuave}Número, barras, líneas o dispersión \\
+    \color{grisuave}¿Qué quiero que vean? & \color{grisuave}Gris, un color y el hallazgo en el título \\
+    \midrule
+    ¿Para quién es? & Quien toma la decisión \\
+    ¿Cuál es mi mensaje? & La gran idea: hallazgo, acción y qué está en juego \\
+    ¿En qué orden lo cuento? & Inicio, desarrollo y final (con la acción) \\
+    ¿Cómo la planeo? & Storyboard de 3 a 5 cuadros, en papel \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: En gris, lo de las sesiones 7 y 8 (resumido); en negro, lo de hoy.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Antes de abrir Excel: quién decide, qué quiero que haga y qué datos lo muestran.
+    \item La gran idea dice en una frase qué encontraste, qué hacer y qué está en juego.
+    \item La historia va de un problema a una acción, y se planea en papel con un storyboard.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/09-storytelling.md}
+    \item \textbf{Quién y qué}: quién decide con tu análisis y qué quieres que haga
+    \item \textbf{La gran idea} de tu proyecto en una frase
+    \item \textbf{Un storyboard de 3 a 5 cuadros}: foto del papel o una lista
+    \item En cada cuadro, \textbf{el título} y el gráfico que usarías
+  \end{portafolio}
+  % NOTA: Pueden reutilizar los gráficos de la actividad 08. Para la lista basta con algo
+  % como «1. Inicio: título — número grande». Este storyboard se usa en la siguiente
+  % sesión, así que conviene hacerlo con calma.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Knaflic, \emph{Storytelling with Data}}
+    \lectura{Knaflic, \emph{Storytelling con datos: ejemplos prácticos}}
+    \lectura{Peng y Matsui, \emph{The Art of Data Science}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}
