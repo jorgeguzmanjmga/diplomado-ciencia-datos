@@ -1,0 +1,321 @@
+% =====================================================================
+%  Sesión 15 · Presentaciones y cierre
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, martes 8 de diciembre, 18:00-20:00):
+%   18:00-18:05  Apertura: el mapa de la sesión 1, ya recorrido
+%   18:05-18:20  1. Tu portafolio terminado
+%   18:20-19:45  2. Presentaciones (7 alumnos × 10 min + 2 min de comentarios)
+%   19:45-19:50  3. Dudas abiertas (las que no salieron en los comentarios)
+%   19:50-19:52  Cierre del mapa
+%   19:52-20:00  Cuestionario en Moodle (repaso del módulo)
+% NOTA: Son 7 alumnos: todos presentan. Pedir al inicio que pongan en el chat la liga a su
+%   repositorio, para abrirla cuando les toque. Definir el orden al azar o por lista.
+% NOTA: La fecha límite del portafolio todavía no está definida: no mencionarla. Si
+%   preguntan, decir que se avisará por Moodle o WhatsApp.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{array}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Presentaciones y cierre}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 15}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{8 de diciembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Estilos propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt},
+  etiqueta/.style={font=\scriptsize, text=grisuave, align=center}}
+
+% La ruta del analista (la misma de las sesiones 5 a 11), con todos los pasos recorridos
+\newcommand{\rutacompleta}{%
+\begin{center}
+\begin{tikzpicture}[
+  paso/.style={rounded corners=5pt, minimum width=1.95cm, minimum height=1.55cm, align=center,
+               font=\small, fill=uadyazul, draw=uadyazul, text=white}]
+  \foreach \nombre/\icono/\ses [count=\i] in {
+      Preguntar/\faQuestionCircle/Sesiones 2 y 3,
+      Revisar/\faSearch/Sesión 5,
+      Ordenar/\faBroom/Sesión 5,
+      Calcular/\faCalculator/Sesión 6,
+      Explorar/\faCompass/Sesión 7,
+      Comunicar/\faChartBar/Sesiones 8 a 11}{
+    \node[paso] (p\i) at (\i*2.3,0) {{\large\icono}\\[3pt]\textbf{\nombre}};
+    \node[etiqueta, below=4pt of p\i] {\ses};
+  }
+  \foreach \i in {1,...,5}{\pgfmathtruncatemacro\j{\i+1}
+    \draw[-{Stealth[length=4pt]}, draw=uadydorado, line width=0.9pt] (p\i.east) -- (p\j.west);}
+  \draw[uadydorado, line width=1pt, rounded corners=4pt]
+    (p1.north west) ++(0,0.35) -- node[above, font=\scriptsize\bfseries, text=doradotexto]
+    {+ ética (12), IA (13) y modelos (14)} ($(p6.north east)+(0,0.35)$);
+\end{tikzpicture}
+\end{center}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{15}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Dejar listo tu portafolio, presentar tu proyecto\\y llevarte el mapa completo del módulo.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+\begin{frame}{Hace 15 sesiones}
+  \ideacentral{«¿Qué decisión de tu trabajo\\se tomaría mejor con datos?»}
+  % NOTA: Fue la pregunta de la sesión 1. Hoy cada quien la contesta con su proyecto
+  % completo. Pedir que pongan en el chat la liga a su repositorio.
+\end{frame}
+
+\begin{frame}{Ya recorriste la ruta completa}
+  \rutacompleta
+  % NOTA: La ruta del analista de las sesiones de Excel y Power BI, ahora toda en azul.
+  % Encima, lo que agregamos al final: ética, IA y modelos.
+\end{frame}
+
+% =====================================================================
+\section{Tu portafolio terminado}
+% =====================================================================
+
+\begin{frame}[fragile]{Cómo debe quedar tu repositorio}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+\begin{lstlisting}
+portafolio-ciencia-datos/
+|-- README.md          <- Sobre mi + indice
+`-- modulo-1/
+    |-- README.md      <- reporte del proyecto
+    |-- 01-perfil.md
+    |-- ...
+    |-- 15-reflexion.md
+    |-- datos/         <- tu dataset
+    |-- archivos/      <- .xlsx y .pbix
+    `-- img/           <- capturas
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Un \textbf{README} en la raíz y otro en \texttt{modulo-1}
+        \item \textbf{15 archivos} \texttt{.md}, uno por sesión
+        \item Tres carpetas: \texttt{datos}, \texttt{archivos} e \texttt{img}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Es la estructura del plan del módulo. El dataset va en datos/ solo si es público y
+  % pesa menos de 25 MB; si no, basta la liga en el README. El mismo repositorio sigue
+  % creciendo en M2, M3 y M4 con una carpeta por módulo.
+\end{frame}
+
+\begin{frame}{Los 15 archivos}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}\small
+      \begin{itemize}\setlength{\itemsep}{0.25em}
+        \item[\texttt{01}] \texttt{perfil.md}
+        \item[\texttt{02}] \texttt{del-problema-a-la-tarea.md}
+        \item[\texttt{03}] \texttt{ficha-proyecto.md}
+        \item[\texttt{04}] \texttt{mi-primer-commit.md}
+        \item[\texttt{05}] \texttt{datos-ordenados.md}
+        \item[\texttt{06}] \texttt{funciones-excel.md}
+        \item[\texttt{07}] \texttt{tablas-dinamicas.md}
+        \item[\texttt{08}] \texttt{visualizacion.md}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}\small
+      \begin{itemize}\setlength{\itemsep}{0.25em}
+        \item[\texttt{09}] \texttt{storytelling.md}
+        \item[\texttt{10}] \texttt{power-bi.md}
+        \item[\texttt{11}] \texttt{dashboard.md}
+        \item[\texttt{12}] \texttt{etica.md}
+        \item[\texttt{13}] \texttt{ia.md}
+        \item[\texttt{14}] \texttt{siguientes-pasos.md}
+        \item[\texttt{15}] \alert{\texttt{reflexion.md}} \nota{(la de hoy)}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Cada archivo se llama con el número y el nombre: 01-perfil.md, 02-del-problema-
+  % a-la-tarea.md, etc. Si alguien numeró distinto, no pasa nada mientras estén todos.
+\end{frame}
+
+\begin{frame}{El README de tu proyecto}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.3}\small
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Sección} & \textbf{Qué lleva} & \textbf{Sale de} \\
+    \midrule
+    Pregunta & La pregunta y su tipo & Sesiones 2 y 3 \\
+    Datos & Fuente, periodo, filas y variables & Sesiones 3 y 5 \\
+    Análisis & Métricas y tablas dinámicas, con capturas & Sesiones 6 y 7 \\
+    Hallazgos & La gran idea y 2 o 3 gráficos & Sesiones 8 y 9 \\
+    Dashboard & Captura y qué decisión permite tomar & Sesiones 10 y 11 \\
+    Consideraciones éticas & Checklist, ficha de datos & Sesión 12 \\
+    Valor y siguientes pasos & Python, un modelo y un despliegue & Sesión 14 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Es la plantilla del plan del módulo. Casi todo ya lo escribieron en los archivos
+  % de cada sesión: el README es juntarlo y resumirlo. Mostrar el portafolio de ejemplo si
+  % está listo.
+\end{frame}
+
+\begin{frame}{Antes de darlo por terminado}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item[{\color{matcha}\faCheck}] Están los \textbf{15 archivos} y los dos README
+    \item[{\color{matcha}\faCheck}] Las \textbf{capturas se ven} en GitHub, no solo en tu computadora
+    \item[{\color{matcha}\faCheck}] Las \textbf{ligas} funcionan: a tu dataset y entre archivos
+    \item[{\color{matcha}\faCheck}] Hiciste el último \texttt{git push} y lo ves en github.com
+  \end{itemize}
+  % NOTA: El error más común: la captura se ve en VS Code pero no en GitHub porque la ruta
+  % tiene mayúsculas distintas o la imagen no se subió (faltó git add). Revisar siempre en
+  % github.com, no en la computadora. El portafolio se revisa al final del diplomado.
+\end{frame}
+
+% =====================================================================
+\section{Presentaciones}
+% =====================================================================
+
+\begin{frame}{Diez minutos, cinco partes}
+  \begin{center}
+  \begin{tikzpicture}[paso/.style={rounded corners=4pt, fill=azulclaro, align=center, font=\small,
+      text width=2.1cm, minimum height=1.5cm, inner sep=4pt}]
+    \foreach \t/\q [count=\i] in {Pregunta/{¿Qué quería saber?}, Hallazgo/{La gran idea}, Dashboard/{¿Qué permite decidir?},
+                                  Ética/{¿A quién podría afectar?}, Siguientes pasos/{¿Qué haría después?}}{
+      \node[paso] (p\i) at (\i*2.55,0) {\textbf{\t}\\[2pt]\nota{\q}};
+    }
+    \foreach \i in {1,...,4}{\pgfmathtruncatemacro\j{\i+1}\draw[flecha] (p\i) -- (p\j);}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}Desde tu \textbf{README} en GitHub. Dos minutos por parte.\end{center}
+  % NOTA: Es el orden de las secciones del README. Avisar a los 8 minutos. Después de cada
+  % presentación, 2 minutos de comentarios.
+\end{frame}
+
+\begin{frame}{Al terminar cada presentación}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}\centering
+      {\color{matcha}\LARGE\faThumbsUp}\par\vspace{0.5em}
+      \textbf{Una fortaleza}\par\vspace{0.3em}
+      \nota{Lo que mejor comunica tu proyecto}
+    \end{column}
+    \begin{column}{0.47\textwidth}\centering
+      {\color{doradotexto}\LARGE\faLightbulb}\par\vspace{0.5em}
+      \textbf{Una sugerencia}\par\vspace{0.3em}
+      \nota{Algo concreto para tu portafolio}
+    \end{column}
+  \end{columns}
+  \vspace{1.5em}
+  \begin{center}\nota{El grupo también puede comentar en el chat.}\end{center}
+  % NOTA: La sugerencia debe ser accionable antes de la entrega: «agrega la captura del
+  % dashboard», «el título del gráfico no dice el hallazgo», «falta la ficha de datos».
+\end{frame}
+
+\begin{frame}[plain]
+  \ideacentral{Turno de presentar}
+  % NOTA: Dejar esta diapositiva mientras presentan. Cada quien comparte pantalla con su
+  % README en github.com.
+\end{frame}
+
+% =====================================================================
+\section{Cierre del módulo}
+% =====================================================================
+
+\begin{frame}{Tus dudas}
+  \ideacentral{¿Qué dudas te llevas\\del proyecto, del portafolio\\o de lo que sigue?}
+  % NOTA: 5 minutos; casi todas salen en los comentarios. Dudas frecuentes: cómo subir el .pbix si pesa mucho (basta la captura
+  % y el archivo en archivos/ si pesa menos de 25 MB), qué hacer si su dataset no es público
+  % (liga o descripción, sin subir los datos), y qué necesitan para M2 (nada más que su
+  % repositorio y VS Code).
+\end{frame}
+
+\begin{frame}{Lo que ya sabes hacer}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.15}\small
+  \begin{tabular}{@{}P{3.2cm} P{6.4cm} P{3.4cm}@{}}
+    \toprule
+    \textbf{Pieza} & \textbf{Lo que sabes hacer} & \textbf{Con qué} \\
+    \midrule
+    Pensar & Convertir un problema en una pregunta de datos & CRISP-DM y Peng \\
+    Trabajar los datos & Revisar, ordenar, calcular y explorar & Excel \\
+    Comunicar & Elegir el gráfico, contar la historia y armar un tablero & Excel y Power BI \\
+    Cuidar & Detectar sesgo, privacidad y lo que pide la ley & El checklist ético \\
+    Trabajar con IA & Delimitar la tarea y verificar el resultado & Cualquier asistente \\
+    Documentar & Dejar todo en un portafolio público & Git y GitHub \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: El objetivo de salida del módulo era tener el mapa general y saber hacer algo
+  % concreto con cada pieza. Esta tabla es la prueba.
+\end{frame}
+
+\begin{frame}{Lo que sigue}
+  \begin{center}
+  \begin{tikzpicture}[mod/.style={rounded corners=5pt, minimum width=3.15cm, minimum height=1.85cm,
+      align=center, font=\small, draw=lineagris, line width=0.9pt, fill=papel, text=grisuave}]
+    \node[mod, fill=matcha, draw=matcha, text=white] (m1) at (0,0) {{\bfseries Módulo 1}\\[3pt]Fundamentos\\y estrategia};
+    \node[mod, fill=uadyazul, draw=uadyazul, text=white] (m2) at (3.55,0) {{\bfseries Módulo 2}\\[3pt]Gestión de datos\\con Python};
+    \node[mod] (m3) at (7.1,0) {{\bfseries Módulo 3}\\[3pt]Machine Learning\\y modelado};
+    \node[mod] (m4) at (10.65,0) {{\bfseries Módulo 4}\\[3pt]Despliegue\\y nube};
+    \foreach \i/\j in {1/2,2/3,3/4}
+      \draw[-{Stealth[length=5pt]}, draw=lineagris, line width=0.9pt] (m\i.east) -- (m\j.west);
+    \node[below=6pt of m1, font=\small\bfseries, text=matcha] {\faCheck\ Terminado};
+    \node[below=6pt of m2, font=\small\bfseries, text=doradotexto] {Lo que sigue};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}Lo que hiciste en Excel lo vas a hacer en \alert{Python}.\end{center}
+  % NOTA: El mismo mapa de siempre, con el Módulo 1 terminado y el 2 resaltado. Las celdas
+  % del café de la sesión 14 fueron el adelanto del Módulo 2.
+\end{frame}
+
+\begin{frame}{Resumen del módulo}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item La ciencia de datos empieza con una decisión y una buena pregunta, no con la herramienta.
+    \item Revisar, explorar y comunicar con datos se puede hacer bien con Excel y Power BI; Python y los modelos son el siguiente escalón.
+    \item Lo ético y lo que haga la IA se revisan y quedan por escrito: tu portafolio es la constancia de todo el proceso.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/15-reflexion.md}
+    \item \textbf{Qué aprendí} en el módulo que ya puedo usar en mi trabajo
+    \item \textbf{Qué me costó más} y cómo lo resolví
+    \item \textbf{Qué quiero profundizar} en los siguientes módulos
+    \item Y el \texttt{modulo-1/README.md} \textbf{completo}, con sus siete secciones
+  \end{portafolio}
+  % NOTA: De 3 a 5 líneas en la reflexión; no tiene que ser larga. Sin fecha de entrega por
+  % ahora: se avisará cuando esté definida.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Peng y Matsui, \emph{The Art of Data Science}}
+    \lectura{Provost y Fawcett, \emph{Data Science for Business}}
+    \lectura{Knaflic, \emph{Storytelling with Data}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}

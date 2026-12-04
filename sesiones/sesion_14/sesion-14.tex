@@ -1,0 +1,465 @@
+% =====================================================================
+%  Sesión 14 · Del dashboard al modelo
+%  Diplomado en Ciencia de Datos · FMAT UADY
+%  Compilar con pdfLaTeX (dos veces, para la agenda).
+%  Las líneas "% NOTA:" son apuntes para el ponente; no salen en el PDF.
+% =====================================================================
+% NOTA: Tiempos sugeridos (2 h, sábado 5 de diciembre, 11:00-13:00):
+%   11:00-11:05  Apertura: abrir el notebook mientras carga
+%   11:05-11:20  1. El valor de un análisis
+%   11:20-12:00  2. Excel → Python en Colab (ellos ejecutan; incluye la IA de Colab)
+%   12:00-12:15  3. Dos modelos
+%   12:15-12:30  4. Qué sigue en M2, M3 y M4
+%   12:30-12:40  Tarea y aviso de la presentación del martes
+%   12:40-13:00  Cuestionario en Moodle (con 5 min de margen por si Colab tarda)
+% NOTA: Viene justo después de la sesión 13: tiene que ser ligera. Nadie escribe código y
+%   nadie usa su propio dataset; todos ejecutan el mismo notebook.
+% NOTA: Liga que abre el notebook directo en Colab (también está en notebooks/README.md):
+%   https://colab.research.google.com/github/jorgeguzmanjmga/diplomado-ciencia-datos/blob/main/notebooks/sesion-14-del-dashboard-al-modelo.ipynb
+%   El notebook lee los CSV desde el repositorio público, así que nadie sube archivos.
+%   Para guardar sus cambios: Archivo → Guardar una copia en Drive (no hace falta hoy).
+% NOTA: Números verificados con los datos: café (formulario-ampliado.csv, 150 filas):
+%   Finanzas o banca 3.23, Tecnología 2.80, Salud 2.67, Educación 2.62, Otra 2.36,
+%   Comercio 2.21, Gobierno 1.50; Costa = 12 personas. Gapminder 2007 (142 países): recta
+%   con error promedio 7.4 años, curva 5.1; México real 76.2, recta 67.2, curva 72.6;
+%   con 50 mil dólares la recta predice 91.4 y la curva 82.9 (el máximo real es 82.6, Japón).
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{../estilo/diplomado-cd}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{array}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{Del dashboard al modelo}
+\subtitle{Módulo 1 \textperiodcentered{} Sesión 14}
+\author{Act. Jorge Miguel Guzmán Arjona}
+\institute{Diplomado en Ciencia de Datos \textperiodcentered{} Facultad de Matemáticas UADY}
+\date{5 de diciembre de 2026}
+
+% ---------------------------------------------------------------------
+%  Estilos propios de esta sesión
+% ---------------------------------------------------------------------
+\tikzset{
+  caja/.style={rounded corners=5pt, fill=azulclaro, align=center, font=\small, inner sep=7pt},
+  flecha/.style={-{Stealth[length=5pt]}, uadydorado, line width=1pt}}
+
+% Estilo base de las gráficas (igual que en la sesión 8)
+\pgfplotsset{
+  base/.style={tick label style={font=\scriptsize, text=tinta}, label style={font=\scriptsize, text=grisuave},
+    axis line style={grisuave}, tick style={draw=none}, /pgf/number format/1000 sep={,}},
+  disp/.style={base, width=8.1cm, height=5.2cm, xmin=0, xmax=50000, ymin=35, ymax=95,
+    xtick={0,10000,20000,30000,40000,50000}, ytick={40,50,60,70,80,90},
+    scaled x ticks=false, axis x line*=bottom, axis y line*=left, clip=false,
+    xlabel={PIB per cápita (dólares)}, ylabel={Esperanza de vida (años)}}}
+
+% Los 142 países de 2007, en gris
+\newcommand{\puntos}{%
+  \addplot[only marks, mark=*, mark size=1.4pt, grisuave!60] table[x=pib, y=ev] {figuras/dispersion-2007.dat};}
+% Modelo 1: recta (ajustada a los 142 países de 2007)
+\newcommand{\recta}{%
+  \addplot[beni, line width=1.6pt, domain=0:50000, samples=2] {59.57 + 0.000637*x};}
+% Modelo 2: curva con el logaritmo del PIB
+\newcommand{\curva}{%
+  \addplot[uadyazul, line width=1.6pt, domain=250:50000, samples=120] {4.96 + 16.58*ln(x)/ln(10)};}
+
+% Celda del notebook: \celda{número}{en Excel}{código}
+\newcommand{\celda}[3]{%
+  {\color{uadyazul}\bfseries Celda #1}\hspace{0.6em}{\color{grisuave}\small En Excel: #2}\par\vspace{0.3em}
+  \colorbox{azulclaro}{\parbox{0.95\linewidth}{\ttfamily\small #3}}}
+
+% Sin guiones de corte en las palabras (los nodos de TikZ son angostos)
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+\begin{document}
+
+% ---------- Portada ----------
+\maketitle
+
+% ---------- Dónde estamos ----------
+\begin{frame}{Dónde estamos}
+  \mapadiplomado{1}{14}{15}
+\end{frame}
+
+% ---------- Objetivo ----------
+\begin{frame}[plain]
+  \objetivo{Ver que lo que hiciste en Excel se hace igual en Python,\\que los modelos se eligen comparándolos\\y qué vas a aprender en el resto del diplomado.}
+\end{frame}
+
+% ---------- Agenda ----------
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+\begin{frame}{Mientras carga}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      {\color{uadyazul}\faLaptopCode}\hspace{0.4em}\textbf{Abre el notebook}\par\vspace{0.5em}
+      \begin{enumerate}\setlength{\itemsep}{0.4em}
+        \item En el repositorio del diplomado, entra a \texttt{notebooks} y usa \textbf{Abrir en Colab}
+        \item Inicia sesión con tu cuenta de Google
+        \item Espera; todavía no ejecutes nada
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{beamercolorbox}[wd=\linewidth,sep=0.8em,rounded=true]{block body alerted}
+        \centering\large ¿Qué \textbf{decisión} permite tomar tu dashboard?
+      \end{beamercolorbox}
+    \end{column}
+  \end{columns}
+  % NOTA: La liga directa está al inicio de este archivo, por si alguien no la encuentra. Mientras
+  % abren Colab, que contesten la pregunta en el chat: es la frase de su tarea de la sesión 11
+  % («Este tablero permite decidir...»). La usamos en el bloque 1.
+\end{frame}
+
+% =====================================================================
+\section{El valor de un análisis}
+% =====================================================================
+
+\begin{frame}{La idea}
+  \ideacentral{Un análisis vale por la \alert{decisión} que mejora,\\no por la herramienta.}
+  % NOTA: Provost y Fawcett, cap. 13. Leer dos o tres respuestas del chat. Un dashboard en
+  % Excel que cambia una decisión vale más que un modelo sofisticado que nadie usa.
+\end{frame}
+
+\begin{frame}{Tres escalones}
+  \begin{center}
+  \begin{tikzpicture}[esc/.style={rounded corners=4pt, align=center, font=\small,
+      text width=3.4cm, minimum height=2.1cm, inner sep=6pt}]
+    \node[esc, fill=uadyazul, text=white] (a) at (0,0) {{\color{doradoclaro}\Large\faChartBar}\\[3pt]{\bfseries Describir}\\¿Qué pasó?};
+    \node[esc, fill=azulclaro] (b) at (4.3,0.9) {{\color{uadyazul}\Large\faChartLine}\\[3pt]{\bfseries Predecir}\\¿Qué va a pasar?};
+    \node[esc, fill=azulclaro] (c) at (8.6,1.8) {{\color{uadyazul}\Large\faCogs}\\[3pt]{\bfseries Automatizar}\\¿Cómo lo usan otros cada día?};
+    \draw[flecha] (a.east) -- (b.west);
+    \draw[flecha] (b.east) -- (c.west);
+    \node[below=3pt of a, font=\scriptsize\bfseries, text=doradotexto] {Módulo 1 · ya lo hiciste};
+    \node[below=3pt of b, font=\scriptsize, text=grisuave] {Módulos 2 y 3};
+    \node[below=3pt of c, font=\scriptsize, text=grisuave] {Módulo 4};
+  \end{tikzpicture}
+  \end{center}
+  % NOTA: Su dashboard está en el primer escalón: describe. Hoy damos un vistazo a los otros
+  % dos. Ejemplo del café: describir = qué área toma más café; predecir = cuántas tazas
+  % tomará alguien nuevo; automatizar = que el sistema de la cafetería lo calcule solo cada
+  % mañana.
+\end{frame}
+
+% =====================================================================
+\section{Excel → Python}
+% =====================================================================
+
+\begin{frame}{Colab en un minuto}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[draw=lineagris, fill=white, rounded corners=3pt, minimum width=10.5cm, minimum height=0.8cm,
+      align=left, anchor=west, font=\small] (t) at (0,0) {\hspace{0.3em}\textbf{Celda 3 · Tabla dinámica}\hspace{0.5em}\nota{(texto: explica qué hace)}};
+    \node[draw=lineagris, fill=azulclaro, rounded corners=3pt, minimum width=10.5cm, minimum height=0.9cm,
+      align=left, anchor=west, font=\ttfamily\small] (c) at (0,-1.1) {\hspace{1.4em}cafe.groupby("Área")["Tazas"].mean()};
+    \node[circle, fill=uadyazul, text=white, font=\scriptsize, inner sep=2pt] at (0.4,-1.1) {\faPlay};
+    \node[anchor=west, font=\small, text=grisuave] at (0.2,-2.0) {Resultado: aparece debajo de la celda};
+    \node[anchor=west, font=\small] at (11,0) {\faArrowLeft\ Texto};
+    \node[anchor=west, font=\small] at (11,-1.1) {\faArrowLeft\ Código};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}Para ejecutar: clic en la celda y \alert{Shift + Enter}. Siempre en orden.\end{center}
+  % NOTA: Colab es un Jupyter en el navegador: no instala nada. La primera ejecución tarda
+  % unos segundos porque Google les asigna una máquina. Si sale un aviso de que el notebook
+  % no es de Google, es normal: «Ejecutar de todos modos».
+\end{frame}
+
+\begin{frame}{La regla de hoy}
+  \ideacentral{Antes de cada celda:\\\alert{¿qué esperas ver?}}
+  % NOTA: El epiciclo de Peng (sesiones 6 y 7): expectativa, datos y comparar. Todo lo que
+  % van a ver ya lo calcularon en Excel, así que pueden predecirlo.
+\end{frame}
+
+\begin{frame}{Tu chuleta: de Excel a Python}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.35}\small
+  \begin{tabular}{@{}c l l@{}}
+    \toprule
+    \textbf{Celda} & \textbf{En Excel} & \textbf{En Python} \\
+    \midrule
+    1 & Abrir el archivo & \texttt{pd.read\_csv(...)} \\
+    2 & Ver la tabla y contar filas & \texttt{.head()} y \texttt{.shape} \\
+    3 & Tabla dinámica & \texttt{.groupby(...).mean()} \\
+    4 & Insertar gráfico & \texttt{.plot.barh()} \\
+    5 & Filtrar & \texttt{cafe[cafe["Región"] == "Costa"]} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Es la «chuleta del analista» de las sesiones de Excel, traducida. No tienen que
+  % memorizarla: es para que vean que cada línea de código es algo que ya saben hacer.
+\end{frame}
+
+\begin{frame}{Celdas 1 y 2: abrir y revisar}
+  \celda{1}{abrir el archivo}{cafe = pd.read\_csv(url\_cafe)}
+  \par\vspace{0.9em}
+  \celda{2}{ver la tabla y contar filas}{cafe.shape \hspace{1em} cafe.head()}
+  \par\vspace{1.2em}
+  \begin{center}
+    ¿Cuántas filas esperas?\hspace{0.8em}\pause{\color{doradotexto}\bfseries 150 filas y 9 columnas}
+  \end{center}
+  % NOTA: Es el formulario ampliado de la sesión 7: las 30 respuestas del respaldo más 120,
+  % ya con Consumo y Región. Si alguien ve un error en la celda 1, casi siempre es que no
+  % ejecutó la celda o no tiene internet.
+\end{frame}
+
+\begin{frame}{Celda 3: la tabla dinámica}
+  \celda{3}{tabla dinámica con Área en filas y promedio de Tazas}{cafe.groupby("Área")["Tazas"].mean()}
+  \par\vspace{1em}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.4\textwidth}
+      ¿Qué área esperas arriba?\par\vspace{0.3em}
+      \nota{Ya lo calculaste en la sesión 7}
+    \end{column}
+    \begin{column}{0.56\textwidth}\pause
+      \small
+      \renewcommand{\arraystretch}{1.1}
+      \begin{tabular}{@{}l r@{}}
+        \textbf{Finanzas o banca} & \textbf{\color{doradotexto}3.23} \\
+        Tecnología & 2.80 \\
+        Salud & 2.67 \\
+        \ldots & \ldots \\
+        Gobierno & 1.50 \\
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  % NOTA: El mismo resultado que en Excel: Finanzas sigue arriba con 3.2. Esta es la captura
+  % que va en su portafolio. Si el número coincide, Python y Excel hicieron lo mismo.
+\end{frame}
+
+\begin{frame}{Celdas 4 y 5: gráfico y filtro}
+  \celda{4}{insertar un gráfico de barras}{por\_area.sort\_values().plot.barh()}
+  \par\vspace{0.9em}
+  \celda{5}{el filtro de la tabla}{cafe[cafe["Región"] == "Costa"]}
+  \par\vspace{1.2em}
+  \begin{center}
+    ¿Cuántas personas hay en la Costa?\hspace{0.8em}\pause{\color{doradotexto}\bfseries 12}
+  \end{center}
+  % NOTA: El gráfico son las mismas barras de la sesión 7. En el filtro, «==» se lee «es
+  % igual a». Hay 130 personas en la región Metropolitana, 12 en la Costa y 8 en el Oriente.
+\end{frame}
+
+\begin{frame}[fragile]{La IA de Colab, con el método de la sesión 13}
+\begin{lstlisting}
+Explicame en espanol, en 3 lineas y sin tecnicismos,
+que hace la celda que usa groupby.
+\end{lstlisting}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{Qué}, \textbf{camino} y \textbf{forma}: el abanico cerrado
+    \item \textbf{Verifica}: ¿lo que dice coincide con la tabla dinámica de Excel?
+    \item Son datos de ejemplo: aquí sí se pueden usar con la IA
+  \end{itemize}
+  % NOTA: En Colab está el panel de Gemini (ícono de estrella, arriba o a un lado). Si en sus
+  % cuentas no aparece, se hace lo mismo con el asistente que usaron en la sesión 13. Otra
+  % opción en el notebook: pedirle que cambie el color del gráfico «y nada más», y revisar que
+  % los números no cambiaron. Hay 5 minutos para esto.
+\end{frame}
+
+% =====================================================================
+\section{Dos modelos}
+% =====================================================================
+
+\begin{frame}{Del dashboard al modelo}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[disp]
+          \puntos
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      La dispersión de la sesión 8, con Gapminder 2007.\par\vspace{1em}
+      \alert{Si conozco el PIB de un país, ¿qué esperanza de vida predigo?}
+    \end{column}
+  \end{columns}
+  % NOTA: Celda 6 del notebook. El dashboard describe lo que pasó; un modelo intenta
+  % predecir. Recordar lo que dijimos en la sesión 8: más ingreso, más años... hasta cierto
+  % punto, porque la nube se aplana.
+\end{frame}
+
+\begin{frame}{Modelo 1: una recta}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[disp]
+          \puntos
+          \recta
+          \node[circle, fill=beni, inner sep=2pt] at (axis cs:50000,91.4) {};
+          \node[anchor=east, font=\scriptsize\bfseries, text=beni] at (axis cs:48500,91.4) {91 años};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item El modelo más simple: \termino{regresión lineal}{linear regression}
+        \item Con 50 mil dólares predice \alert{91 años}
+        \item Ningún país vive tanto: el máximo es 83
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  % NOTA: Celda 7. La recta no sabe que la curva se aplana: sigue subiendo para siempre.
+  % También se equivoca con los países pobres (en la izquierda, los puntos quedan por debajo
+  % de la recta).
+\end{frame}
+
+\begin{frame}{Modelo 2: una curva}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}\centering
+      \begin{tikzpicture}
+        \begin{axis}[disp]
+          \puntos
+          \recta
+          \curva
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Usa el \textbf{logaritmo} del PIB
+        \item Sube rápido y luego \alert{se aplana}, como los datos
+        \item No hace falta entender la matemática
+      \end{itemize}
+      \vspace{0.6em}
+      \nota{{\color{beni}\rule[0.5ex]{1.2em}{1.6pt}} Recta\quad{\color{uadyazul}\rule[0.5ex]{1.2em}{1.6pt}} Curva}
+    \end{column}
+  \end{columns}
+  % NOTA: Celda 8. Con 50 mil dólares la curva predice 82.9 años, muy cerca del máximo real
+  % (82.6, Japón). Si alguien pregunta: la curva es una recta sobre el logaritmo del PIB,
+  % es decir, cada vez que el PIB se multiplica por 10, la esperanza sube unos 17 años.
+\end{frame}
+
+\begin{frame}{¿Cuál es mejor? Se compara}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{}l c c c@{}}
+    \toprule
+     & {\color{beni}\textbf{Recta}} & {\color{uadyazul}\textbf{Curva}} & \textbf{Dato real} \\
+    \midrule
+    Error promedio con 142 países & 7.4 años & \uncover<2->{\alert{5.1 años}} & --- \\
+    Predicción para México & 67.2 & \uncover<2->{72.6} & 76.2 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}La curva gana, pero \textbf{tampoco es perfecta}: con México falla por 3.6 años.\end{center}
+  % NOTA: Celda 9. El error promedio es cuántos años se equivoca el modelo, en promedio, con
+  % cada país. Gana el que se equivoca menos. Antes de revelar: «¿cuál creen que gana?». Es
+  % el epiciclo otra vez: expectativa, datos, comparar.
+\end{frame}
+
+\begin{frame}{Lo que importa}
+  \ideacentral{Hay muchos modelos.\\Se eligen \alert{evaluándolos y comparándolos}.}
+  % NOTA: No tienen que saber ajustar modelos; eso es el Módulo 3. Lo que sí: un modelo no
+  % se acepta porque «se ve bien», sino porque se midió su error y se comparó con otros.
+  % Ya hicieron la parte difícil, que es entender los datos.
+\end{frame}
+
+% =====================================================================
+\section{Qué sigue}
+% =====================================================================
+
+\begin{frame}{El resto del diplomado}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.5}\small
+  \begin{tabular}{@{}P{3.6cm} P{5.4cm} P{3.6cm}@{}}
+    \toprule
+    \textbf{Módulo} & \textbf{Qué vas a aprender} & \textbf{Lo que viste hoy} \\
+    \midrule
+    {\color{uadyazul}\faPython}\hspace{0.3em}\textbf{2 · Gestión de datos con Python} & Python, NumPy y Pandas, análisis exploratorio, gráficos con Python, bases de datos SQL y NoSQL & Las celdas del café \\
+    {\color{uadyazul}\faProjectDiagram}\hspace{0.3em}\textbf{3 · Machine Learning} & Regresión, clasificación, aprendizaje no supervisado, introducción al deep learning & La recta y la curva \\
+    {\color{uadyazul}\faCloud}\hspace{0.3em}\textbf{4 · Despliegue y nube} & MLOps, Docker, APIs para modelos y cómputo en la nube & Que otros usen el modelo sin abrir el notebook \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  % NOTA: Temario oficial del diplomado. M2 y M3 son de 40 horas; M4, de 30. Un ejemplo para
+  % M4: una página donde alguien escribe el PIB de un país y recibe la predicción, sin saber
+  % que detrás hay Python.
+\end{frame}
+
+\begin{frame}{Tu proyecto en cada módulo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faPython}\par\vspace{0.5em}
+      \textbf{Con Python}\par\vspace{0.3em}
+      \nota{¿Qué análisis de Excel repetirías o automatizarías?}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faProjectDiagram}\par\vspace{0.5em}
+      \textbf{Con un modelo}\par\vspace{0.3em}
+      \nota{¿Qué te gustaría predecir o clasificar?}
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\color{uadyazul}\LARGE\faCloud}\par\vspace{0.5em}
+      \textbf{Con un despliegue}\par\vspace{0.3em}
+      \nota{¿Quién lo usaría y cómo, cada día?}
+    \end{column}
+  \end{columns}
+  \vspace{1.5em}
+  \begin{center}Estas tres preguntas son tu \alert{tarea de hoy}.\end{center}
+  % NOTA: Ejemplo con el café: con Python, actualizar la tabla por área cada semana sin
+  % rehacerla a mano; con un modelo, predecir cuántas tazas tomará un empleado nuevo según su
+  % área; con un despliegue, que la cafetería vea cada mañana cuánto café preparar.
+\end{frame}
+
+\begin{frame}{Para llegar listos al Módulo 2}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item[{\color{uadyazul}\faGithub}] Conserva tu repositorio: el portafolio sigue creciendo
+    \item[{\color{uadyazul}\faCode}] Conserva VS Code y Git instalados
+    \item[{\color{uadyazul}\faLaptopCode}] Vuelve a abrir el notebook de hoy y lee el código con calma
+  \end{itemize}
+  % NOTA: Nada más. No hay que estudiar Python antes; el Módulo 2 empieza desde cero.
+\end{frame}
+
+% =====================================================================
+\section{Cierre}
+% =====================================================================
+
+\begin{frame}{El martes: tu presentación}
+  \begin{center}
+  \begin{tikzpicture}[paso/.style={rounded corners=4pt, fill=azulclaro, align=center, font=\small,
+      text width=2.1cm, minimum height=1.3cm, inner sep=4pt}]
+    \foreach \t [count=\i] in {Pregunta, Hallazgo, Dashboard, Ética, Siguientes pasos}{
+      \node[paso] (p\i) at (\i*2.55,0) {\textbf{\t}\\\nota{2 min}};
+    }
+    \foreach \i in {1,...,4}{\pgfmathtruncatemacro\j{\i+1}\draw[flecha] (p\i) -- (p\j);}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}10 minutos, desde el \textbf{README} de tu portafolio en GitHub. Sin diapositivas.\end{center}
+  % NOTA: Son las secciones del README del proyecto. Quien tenga el README al día ya tiene
+  % la presentación hecha. Son 7 alumnos: todos presentan.
+\end{frame}
+
+\begin{frame}{Resumen de la sesión}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Un análisis vale por la decisión que mejora: describir, predecir y automatizar son tres escalones.
+    \item Lo que hiciste en Excel se hace igual en Python: abrir, revisar, tabla dinámica, gráfico y filtro.
+    \item Para una misma pregunta hay varios modelos; se elige el que se equivoca menos al compararlos.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[plain]
+  \tuturno{15 min}
+\end{frame}
+
+\begin{frame}{Actividad para el portafolio}
+  \begin{portafolio}{modulo-1/14-siguientes-pasos.md}
+    \item \textbf{El valor de mi análisis:} qué decisión permite tomar y a quién le sirve (2 líneas)
+    \item \textbf{Mis siguientes pasos:} qué haría con Python, con un modelo y con un despliegue (una línea cada uno)
+    \item \textbf{Evidencia:} captura de la celda 3 del notebook de hoy
+    \item \textbf{Para el martes:} tu README listo para presentar 10 minutos
+  \end{portafolio}
+  % NOTA: Nadie ejecuta el notebook con su propio dataset. La segunda viñeta va también en la
+  % sección «Valor y siguientes pasos» del README.
+\end{frame}
+
+\begin{frame}{Referencias y lectura recomendada}
+  \begin{lecturas}
+    \lectura{Provost y Fawcett, \emph{Data Science for Business}}
+    \lectura{Huyen, \emph{Designing Machine Learning Systems}}
+  \end{lecturas}
+\end{frame}
+
+\end{document}
